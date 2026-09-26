@@ -59,8 +59,12 @@ For production speech, [AI4Bharat](https://ai4bharat.iitm.ac.in/) IndicConformer
 
 ## Run it
 
+Requires **Python 3.10+** (macOS ships 3.9 - install 3.12 from python.org or `brew install python@3.12`).
+
 ```bash
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+# optional AI layer: pip install -r requirements-ai.txt  and set ANTHROPIC_API_KEY
 ADMIN_TOKEN=secret uvicorn app.main:app --reload
 # Beneficiary app:  http://localhost:8000/        (kiosk: /?kiosk=1)
 # Admin dashboard:  http://localhost:8000/admin   (token: secret, click "Add demo data")
