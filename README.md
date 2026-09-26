@@ -30,7 +30,7 @@ and to plan training batches.
 
 ```
  Web / Kiosk PWA ─┐
- WhatsApp (Twilio)─┼──► FastAPI ──► Interview engine ──► NLU (rules + optional Claude)
+ WhatsApp (Twilio)─┼──► FastAPI ──► Interview engine ──► NLU (rules + optional Gemini)
  IVR (TwiML) ──────┤                     │
  SMS/USSD gateway ─┘                     ▼
                                  Recommender ──► NSQF catalogue, state demand index, centres, schemes
