@@ -1,0 +1,53 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import db
+from .config import WEB_DIR, settings
+from .routers import admin, channels, public
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("aajeevika")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    db.init_db()
+    if settings.admin_token == "change-me":
+        log.warning("ADMIN_TOKEN is the default 'change-me' - set it before deploying.")
+    log.info("LLM understanding: %s", "on" if settings.llm_enabled else "off (rule-based NLU)")
+    yield
+
+
+app = FastAPI(
+    lifespan=lifespan,
+    title="AAJEEVIKA SAATHI API",
+    description="AI voice assistant for livelihood mapping & NSQF-aligned skilling recommendations "
+                "for SC communities under the GIA component of PM-AJAY.",
+    version="1.0.0",
+)
+app.include_router(public.router)
+app.include_router(channels.router)
+app.include_router(admin.router)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page():
+    return FileResponse(WEB_DIR / "admin.html")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    # Served from root so it can control the whole app scope.
+    return FileResponse(WEB_DIR / "sw.js", media_type="application/javascript")
+
+
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

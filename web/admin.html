@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saathi Admin</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div><h1>AAJEEVIKA SAATHI · Admin</h1><small>PM-AJAY GIA monitoring &amp; planning</small></div>
+    <div class="spacer"></div>
+    <button id="logoutBtn" type="button" class="hidden">Log out</button>
+  </header>
+  <main style="max-width:1100px">
+    <section id="login" class="card">
+      <h3>Sign in</h3>
+      <form class="inline" id="loginForm">
+        <input id="tokenInput" type="password" placeholder="Admin token" required>
+        <button class="btn">Enter</button>
+      </form>
+      <p class="meta" id="loginErr"></p>
+    </section>
+
+    <section id="app" class="hidden">
+      <div class="toolbar">
+        <select id="stateFilter"><option value="">All states</option></select>
+        <a class="btn secondary" id="csvLink" href="#">Export CSV</a>
+        <button class="btn secondary" id="seedBtn" type="button">Add demo data</button>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="overview" class="on">Overview</button>
+        <button data-tab="beneficiaries">Beneficiaries</button>
+        <button data-tab="enrollments">Training &amp; placement</button>
+        <button data-tab="plan">Perspective plan</button>
+        <button data-tab="partners">Partners</button>
+      </nav>
+      <div id="view"></div>
+    </section>
+  </main>
+  <dialog id="detail"><div id="detailBody"></div><button class="btn" onclick="this.closest('dialog').close()">Close</button></dialog>
+  <script src="/admin.js"></script>
+</body>
+</html>

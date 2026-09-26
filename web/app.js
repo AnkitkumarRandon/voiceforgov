@@ -1,0 +1,294 @@
+// AAJEEVIKA SAATHI - voice-first web / kiosk client. No framework, ~10 KB, works on low-end phones.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const KIOSK = params.get("kiosk") === "1";
+  if (KIOSK) document.body.classList.add("kiosk");
+
+  const L = {
+    en: { type: "Type your answer…", done: "Done", listening: "Listening…", interested: "I'm interested", why: "Why this suits you",
+          gaps: "Skills to learn", centres: "Nearest training centres", schemes: "Schemes that can help you", again: "Start again",
+          saved: "Registered ✓", days: "days", level: "NSQF level", perMonth: "₹/month", rpl: "RPL eligible", bridge: "Bridge course first",
+          foundation: "Also build", noMic: "Voice input is not supported in this browser. Please type or tap an option." },
+    hi: { type: "अपना जवाब लिखें…", done: "हो गया", listening: "सुन रहा हूँ…", interested: "मुझे यह करना है", why: "यह आपके लिए क्यों सही है",
+          gaps: "सीखने वाले हुनर", centres: "नज़दीकी प्रशिक्षण केंद्र", schemes: "आपके काम की योजनाएँ", again: "फिर से शुरू करें",
+          saved: "दर्ज हो गया ✓", days: "दिन", level: "एनएसक्यूएफ स्तर", perMonth: "₹/महीना", rpl: "आरपीएल योग्य", bridge: "पहले ब्रिज कोर्स",
+          foundation: "साथ में सीखें", noMic: "इस ब्राउज़र में बोलकर जवाब नहीं दे सकते। कृपया लिखें या विकल्प चुनें।" },
+    mr: { type: "तुमचं उत्तर लिहा…", done: "झालं", listening: "ऐकत आहे…", interested: "मला हे करायचं आहे", why: "हे तुमच्यासाठी का योग्य आहे",
+          gaps: "शिकायची कौशल्ये", centres: "जवळची प्रशिक्षण केंद्रे", schemes: "उपयुक्त योजना", again: "पुन्हा सुरू करा",
+          saved: "नोंदवलं ✓", days: "दिवस", level: "एनएसक्यूएफ स्तर", perMonth: "₹/महिना", rpl: "आरपीएल पात्र", bridge: "आधी ब्रिज कोर्स",
+          foundation: "सोबत शिका", noMic: "या ब्राउझरमध्ये बोलून उत्तर देता येत नाही. कृपया लिहा किंवा पर्याय निवडा." },
+    bn: { type: "আপনার উত্তর লিখুন…", done: "হয়ে গেছে", listening: "শুনছি…", interested: "আমি আগ্রহী", why: "এটি কেন আপনার জন্য উপযুক্ত",
+          gaps: "যে দক্ষতা শিখতে হবে", centres: "কাছের প্রশিক্ষণ কেন্দ্র", schemes: "সহায়ক প্রকল্প", again: "আবার শুরু করুন",
+          saved: "নথিভুক্ত ✓", days: "দিন", level: "এনএসকিউএফ স্তর", perMonth: "₹/মাস", rpl: "আরপিএল যোগ্য", bridge: "আগে ব্রিজ কোর্স",
+          foundation: "সাথে শিখুন", noMic: "এই ব্রাউজারে বলে উত্তর দেওয়া যাবে না। অনুগ্রহ করে লিখুন বা বিকল্প বেছে নিন।" },
+    ta: { type: "உங்கள் பதிலைத் தட்டச்சு செய்யவும்…", done: "முடிந்தது", listening: "கேட்கிறேன்…", interested: "எனக்கு விருப்பம்", why: "இது ஏன் உங்களுக்குப் பொருந்தும்",
+          gaps: "கற்க வேண்டிய திறன்கள்", centres: "அருகிலுள்ள பயிற்சி மையங்கள்", schemes: "உதவும் திட்டங்கள்", again: "மீண்டும் தொடங்கு",
+          saved: "பதிவு செய்யப்பட்டது ✓", days: "நாட்கள்", level: "என்எஸ்க்யூஎஃப் நிலை", perMonth: "₹/மாதம்", rpl: "ஆர்பிஎல் தகுதி", bridge: "முதலில் இணைப்புப் பயிற்சி",
+          foundation: "கூடவே கற்கவும்", noMic: "இந்த உலாவியில் குரல் உள்ளீடு இல்லை. தட்டச்சு செய்யவும் அல்லது ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்." },
+    te: { type: "మీ సమాధానం టైప్ చేయండి…", done: "అయిపోయింది", listening: "వింటున్నాను…", interested: "నాకు ఆసక్తి ఉంది", why: "ఇది మీకు ఎందుకు సరిపోతుంది",
+          gaps: "నేర్చుకోవాల్సిన నైపుణ్యాలు", centres: "దగ్గరి శిక్షణ కేంద్రాలు", schemes: "సహాయపడే పథకాలు", again: "మళ్ళీ ప్రారంభించండి",
+          saved: "నమోదైంది ✓", days: "రోజులు", level: "ఎన్ఎస్‌క్యూఎఫ్ స్థాయి", perMonth: "₹/నెల", rpl: "ఆర్‌పీఎల్ అర్హత", bridge: "ముందుగా బ్రిడ్జ్ కోర్సు",
+          foundation: "దీనితో పాటు నేర్చుకోండి", noMic: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ లేదు. దయచేసి టైప్ చేయండి లేదా ఎంపికను నొక్కండి." },
+  };
+
+  const state = { sid: null, lang: "hi", bcp47: "hi-IN", q: null, multi: new Set(), speak: true, serverStt: false, busy: false };
+  const tr = (k) => (L[state.lang] || L.en)[k] || L.en[k];
+
+  // ---------- API ----------
+  async function api(path, body) {
+    const res = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" },
+                                    body: body ? JSON.stringify(body) : undefined });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  // ---------- Speech out ----------
+  function say(text) {
+    if (!state.speak || !("speechSynthesis" in window) || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = state.bcp47;
+    const v = speechSynthesis.getVoices().find((x) => x.lang === state.bcp47) ||
+              speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith(state.lang));
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- Speech in ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog = null, recorder = null;
+  function listen() {
+    if (state.busy) return;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (SR) {
+      if (recog) { recog.stop(); return; }
+      recog = new SR();
+      recog.lang = state.bcp47;
+      recog.interimResults = false;
+      recog.maxAlternatives = 1;
+      $("micBtn").classList.add("live");
+      $("textInput").placeholder = tr("listening");
+      recog.onresult = (e) => send(e.results[0][0].transcript);
+      recog.onerror = () => {};
+      recog.onend = () => { recog = null; $("micBtn").classList.remove("live"); $("textInput").placeholder = tr("type"); };
+      recog.start();
+    } else if (state.serverStt && navigator.mediaDevices && window.MediaRecorder) {
+      if (recorder) { recorder.stop(); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+        const chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => chunks.push(e.data);
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          $("micBtn").classList.remove("live");
+          recorder = null;
+          const fd = new FormData();
+          fd.append("file", new Blob(chunks, { type: "audio/webm" }), "voice.webm");
+          fd.append("lang", state.lang);
+          const r = await fetch("/api/speech/transcribe", { method: "POST", body: fd }).then((x) => x.json()).catch(() => ({}));
+          if (r.text) send(r.text);
+        };
+        recorder.start();
+        $("micBtn").classList.add("live");
+        setTimeout(() => recorder && recorder.state === "recording" && recorder.stop(), 8000);
+      });
+    } else {
+      addMsg(tr("noMic"), "bot");
+    }
+  }
+
+  // ---------- UI ----------
+  function addMsg(text, who) {
+    const d = document.createElement("div");
+    d.className = `msg ${who}`;
+    d.textContent = text;
+    $("chat").appendChild(d);
+    d.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
+  function renderChips(q) {
+    const box = $("chips");
+    box.innerHTML = "";
+    state.multi.clear();
+    if (!q) return;
+    (q.options || []).forEach((o) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = o.label;
+      b.onclick = () => {
+        if (q.type === "multi") {
+          state.multi.has(o.key) ? state.multi.delete(o.key) : state.multi.add(o.key);
+          b.classList.toggle("on");
+        } else {
+          send(o.label, [o.key]);
+        }
+      };
+      box.appendChild(b);
+    });
+    if (q.type === "multi") {
+      const d = document.createElement("button");
+      d.type = "button";
+      d.className = "btn";
+      d.textContent = tr("done");
+      d.onclick = () => {
+        if (!state.multi.size) return;
+        const keys = [...state.multi];
+        const labels = keys.map((k) => q.options.find((o) => o.key === k).label).join(", ");
+        send(labels, keys);
+      };
+      box.appendChild(d);
+    }
+    if (q.optional) {
+      const s = document.createElement("button");
+      s.type = "button";
+      s.className = "chip ghost";
+      s.textContent = "⤼";
+      s.title = "Skip";
+      s.onclick = () => send("skip");
+      box.appendChild(s);
+    }
+    $("textInput").inputMode = q.type === "number" ? "numeric" : "text";
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  function renderResults(res) {
+    const box = $("results");
+    box.innerHTML = "";
+    (res.recommendations || []).forEach((r, i) => {
+      const c = document.createElement("div");
+      c.className = "card";
+      const tags = [
+        r.rpl_eligible ? `<span class="tag">${esc(tr("rpl"))}</span>` : "",
+        r.needs_bridge ? `<span class="tag warn">${esc(tr("bridge"))}</span>` : "",
+      ].join("");
+      c.innerHTML = `
+        <span class="score">${Math.round(r.score)}%</span>
+        <h3>${i + 1}. ${esc(r.title)}</h3>
+        <div class="meta">${esc(r.qp_code)} · ${esc(tr("level"))} ${r.nsqf_level} · ${r.duration_days} ${esc(tr("days"))} · ${esc(r.earning_text)} ${esc(tr("perMonth"))}</div>
+        <div>${tags}</div>
+        <strong>${esc(tr("why"))}</strong>
+        <ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        <details><summary>${esc(tr("gaps"))}</summary>
+          <ul>${r.skill_gaps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+          ${r.foundation_gaps.length ? `<div class="meta">${esc(tr("foundation"))}: ${r.foundation_gaps.map(esc).join("; ")}</div>` : ""}
+        </details>
+        <details><summary>${esc(tr("centres"))}</summary>
+          <ul>${r.centres.map((x) => `<li>${esc(x.name)} · ${esc(x.phone)}</li>`).join("") || "<li>-</li>"}</ul>
+        </details>`;
+      const b = document.createElement("button");
+      b.className = "btn secondary";
+      b.style.marginTop = "8px";
+      b.textContent = tr("interested");
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await api(`/api/sessions/${state.sid}/interest`, { index: i + 1 });
+          b.textContent = tr("saved");
+        } catch { b.disabled = false; }
+      };
+      c.appendChild(b);
+      box.appendChild(c);
+    });
+    if ((res.schemes || []).length) {
+      const s = document.createElement("div");
+      s.className = "card";
+      s.innerHTML = `<h3>${esc(tr("schemes"))}</h3><ul>${res.schemes.map((x) =>
+        `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a> - ${esc(x.benefit)}</li>`).join("")}</ul>`;
+      box.appendChild(s);
+    }
+    const again = document.createElement("button");
+    again.className = "btn";
+    again.textContent = tr("again");
+    again.onclick = restart;
+    box.appendChild(again);
+  }
+
+  function apply(res) {
+    state.sid = res.session_id;
+    state.lang = res.lang;
+    state.bcp47 = res.bcp47;
+    document.documentElement.lang = res.lang;
+    $("textInput").placeholder = tr("type");
+    $("progressBar").style.width = `${res.done ? 100 : res.progress}%`;
+    res.messages.forEach((m) => addMsg(m, "bot"));
+    // Speak the conversational part; for results, speak summary + first recommendation only.
+    say(res.done ? res.messages.filter((m) => !/^\d\./.test(m) || m.startsWith("1.")).join(" ") : res.messages.join(" "));
+    state.q = res.question;
+    renderChips(res.question);
+    if (res.done && res.recommendations && !$("results").childElementCount) renderResults(res);
+    $("composer").classList.toggle("hidden", !!res.done);
+  }
+
+  async function send(text, choice) {
+    text = (text || "").trim();
+    if ((!text && !choice) || state.busy) return;
+    addMsg(text, "me");
+    $("textInput").value = "";
+    state.busy = true;
+    try {
+      apply(await api(`/api/sessions/${state.sid}/messages`, { text, choice }));
+    } catch (e) {
+      addMsg("⚠ Network problem - please try again.", "bot");
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async function begin(lang) {
+    localStorage.setItem("saathi_lang", lang);
+    $("langScreen").classList.add("hidden");
+    $("chatScreen").classList.remove("hidden");
+    $("restartBtn").classList.remove("hidden");
+    $("chat").innerHTML = "";
+    $("results").innerHTML = "";
+    const channel = KIOSK ? "kiosk" : "web";
+    try { apply(await api("/api/sessions", { lang, channel })); }
+    catch { addMsg("⚠ Cannot reach server. Please check your connection.", "bot"); }
+  }
+
+  function restart() {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    state.sid = null;
+    $("chatScreen").classList.add("hidden");
+    $("langScreen").classList.remove("hidden");
+    $("restartBtn").classList.add("hidden");
+  }
+
+  // ---------- boot ----------
+  api("/api/meta").then((m) => {
+    state.serverStt = m.features.server_stt;
+    const grid = $("langGrid");
+    m.languages.forEach((l) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = l.name;
+      b.onclick = () => begin(l.code);
+      grid.appendChild(b);
+    });
+    if (!SR && !state.serverStt) $("micBtn").classList.add("hidden");
+  }).catch(() => { $("offline").classList.remove("hidden"); });
+
+  $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("textInput").value); });
+  $("micBtn").addEventListener("click", listen);
+  $("restartBtn").addEventListener("click", restart);
+  $("speakerBtn").addEventListener("click", () => {
+    state.speak = !state.speak;
+    $("speakerBtn").textContent = state.speak ? "🔊" : "🔇";
+    $("speakerBtn").setAttribute("aria-pressed", String(state.speak));
+    if (!state.speak && "speechSynthesis" in window) speechSynthesis.cancel();
+  });
+  addEventListener("online", () => $("offline").classList.add("hidden"));
+  addEventListener("offline", () => $("offline").classList.remove("hidden"));
+
+  // Kiosk: reset to language screen after 2 minutes of inactivity.
+  if (KIOSK) {
+    let idle;
+    const bump = () => { clearTimeout(idle); idle = setTimeout(restart, 120000); };
+    ["click", "keydown", "touchstart"].forEach((e) => addEventListener(e, bump));
+    bump();
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+})();

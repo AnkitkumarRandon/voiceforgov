@@ -1,0 +1,10 @@
+{
+  "name": "AAJEEVIKA SAATHI",
+  "short_name": "Saathi",
+  "description": "Voice assistant for livelihood & NSQF skilling under PM-AJAY",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#0b6e4f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

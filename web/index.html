@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e4f">
+  <title>AAJEEVIKA SAATHI</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>AAJEEVIKA SAATHI</h1>
+      <small>PM-AJAY · आजीविका साथी</small>
+    </div>
+    <div class="spacer"></div>
+    <button id="speakerBtn" type="button" aria-pressed="true" title="Voice on/off">🔊</button>
+    <button id="restartBtn" type="button" class="hidden" title="Start again">↺</button>
+  </header>
+
+  <main>
+    <div id="offline" class="banner hidden">You are offline - please reconnect to continue. / आप ऑफ़लाइन हैं, कृपया नेटवर्क जोड़ें।</div>
+
+    <section id="langScreen">
+      <p class="intro">Choose your language · अपनी भाषा चुनें · ভাষা বেছে নিন · மொழியைத் தேர்ந்தெடுக்கவும் · భాషను ఎంచుకోండి</p>
+      <div class="lang-grid" id="langGrid"></div>
+    </section>
+
+    <section id="chatScreen" class="hidden">
+      <div class="progress"><div id="progressBar"></div></div>
+      <div id="chat" aria-live="polite"></div>
+      <div id="chips" class="chips"></div>
+      <div id="results"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="mic" id="micBtn" aria-label="Speak">🎤</button>
+        <input id="textInput" type="text" aria-label="Your answer">
+        <button class="btn" id="sendBtn" type="submit">➤</button>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

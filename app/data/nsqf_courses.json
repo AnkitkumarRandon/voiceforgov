@@ -1,0 +1,1759 @@
+{
+ "_meta": {
+  "source": "Curated seed catalogue for AAJEEVIKA SAATHI demo",
+  "note": "Verify QP codes / NSQF levels against nqr.gov.in and the PM-AJAY course list before production. Replace using scripts/import_courses.py with the official CSV.",
+  "education_scale": {
+   "0": "none",
+   "1": "primary (5th)",
+   "2": "middle (8th)",
+   "3": "10th",
+   "4": "12th",
+   "5": "ITI/diploma",
+   "6": "graduate"
+  }
+ },
+ "courses": [
+  {
+   "id": "asst_electrician",
+   "qp_code": "CON/Q0602",
+   "title": "Assistant Electrician",
+   "sector": "electrical",
+   "ssc": "Construction SSC",
+   "nsqf_level": 3,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "electrical",
+    "construction"
+   ],
+   "family_fit": [
+    "construction"
+   ],
+   "demands": [
+    "standing",
+    "heights",
+    "vision"
+   ],
+   "setting": "both",
+   "earning": [
+    9000,
+    15000
+   ],
+   "skills": [
+    "house wiring",
+    "electrical safety",
+    "meter & switchboard fitting",
+    "fault finding"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "solar_pv_installer",
+   "qp_code": "SGJ/Q0101",
+   "title": "Solar PV Installer (Suryamitra)",
+   "sector": "green_jobs",
+   "ssc": "Skill Council for Green Jobs",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 90,
+   "mode": "both",
+   "interests": [
+    "solar",
+    "electrical"
+   ],
+   "family_fit": [
+    "construction",
+    "farming"
+   ],
+   "demands": [
+    "standing",
+    "heights",
+    "outdoor",
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    10000,
+    18000
+   ],
+   "skills": [
+    "solar panel installation",
+    "basic electrical",
+    "inverter & battery",
+    "site safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "solar_pump_tech",
+   "qp_code": "SGJ/Q0107",
+   "title": "Solar Pump Technician",
+   "sector": "green_jobs",
+   "ssc": "Skill Council for Green Jobs",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "both",
+   "interests": [
+    "solar",
+    "agriculture",
+    "electrical"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "outdoor",
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    9000,
+    16000
+   ],
+   "skills": [
+    "solar pump installation",
+    "basic electrical",
+    "irrigation basics",
+    "customer service"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "mobile_repair",
+   "qp_code": "ELE/Q8104",
+   "title": "Mobile Phone Hardware Repair Technician",
+   "sector": "electronics",
+   "ssc": "Electronics SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "mobile_repair"
+   ],
+   "family_fit": [],
+   "demands": [
+    "vision",
+    "fine_motor"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    20000
+   ],
+   "skills": [
+    "smartphone disassembly",
+    "soldering",
+    "fault diagnosis",
+    "customer handling"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "cctv_tech",
+   "qp_code": "ELE/Q4605",
+   "title": "CCTV Installation Technician",
+   "sector": "electronics",
+   "ssc": "Electronics SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "both",
+   "interests": [
+    "mobile_repair",
+    "electrical"
+   ],
+   "family_fit": [],
+   "demands": [
+    "heights",
+    "vision"
+   ],
+   "setting": "urban",
+   "earning": [
+    10000,
+    18000
+   ],
+   "skills": [
+    "camera installation",
+    "DVR/NVR setup",
+    "cabling",
+    "basic networking"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "sewing_machine_operator",
+   "qp_code": "AMH/Q0301",
+   "title": "Sewing Machine Operator",
+   "sector": "apparel",
+   "ssc": "Apparel, Made-Ups & Home Furnishing SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "tailoring"
+   ],
+   "family_fit": [
+    "tailoring",
+    "weaving"
+   ],
+   "demands": [
+    "fine_motor",
+    "vision"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    13000
+   ],
+   "skills": [
+    "industrial sewing machine",
+    "garment stitching",
+    "quality checks",
+    "workplace safety"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "self_employed_tailor",
+   "qp_code": "AMH/Q1947",
+   "title": "Self Employed Tailor",
+   "sector": "apparel",
+   "ssc": "Apparel, Made-Ups & Home Furnishing SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 90,
+   "mode": "self",
+   "interests": [
+    "tailoring"
+   ],
+   "family_fit": [
+    "tailoring",
+    "weaving"
+   ],
+   "demands": [
+    "fine_motor",
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    6000,
+    15000
+   ],
+   "skills": [
+    "measurement & cutting",
+    "garment stitching",
+    "costing & pricing",
+    "customer handling"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "hand_embroiderer",
+   "qp_code": "AMH/Q1001",
+   "title": "Hand Embroiderer",
+   "sector": "apparel",
+   "ssc": "Apparel, Made-Ups & Home Furnishing SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "self",
+   "interests": [
+    "tailoring",
+    "handicraft"
+   ],
+   "family_fit": [
+    "tailoring",
+    "weaving"
+   ],
+   "demands": [
+    "fine_motor",
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    5000,
+    10000
+   ],
+   "skills": [
+    "embroidery stitches",
+    "design transfer",
+    "finishing",
+    "selling to buyers"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "asst_beauty_therapist",
+   "qp_code": "BWS/Q0101",
+   "title": "Assistant Beauty Therapist",
+   "sector": "beauty",
+   "ssc": "Beauty & Wellness SSC",
+   "nsqf_level": 3,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "beauty"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "vision"
+   ],
+   "setting": "both",
+   "earning": [
+    7000,
+    14000
+   ],
+   "skills": [
+    "facial & cleanup",
+    "threading & waxing",
+    "hygiene",
+    "client handling"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "hair_stylist",
+   "qp_code": "BWS/Q0201",
+   "title": "Assistant Hair Stylist",
+   "sector": "beauty",
+   "ssc": "Beauty & Wellness SSC",
+   "nsqf_level": 3,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "beauty"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "vision"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    16000
+   ],
+   "skills": [
+    "hair cutting",
+    "styling",
+    "hygiene",
+    "client handling"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "dairy_farmer",
+   "qp_code": "AGR/Q4101",
+   "title": "Dairy Farmer / Entrepreneur",
+   "sector": "livestock",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 4,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "dairy",
+    "agriculture"
+   ],
+   "family_fit": [
+    "livestock",
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "standing",
+    "lifting",
+    "outdoor"
+   ],
+   "setting": "rural",
+   "earning": [
+    8000,
+    20000
+   ],
+   "skills": [
+    "cattle care",
+    "fodder management",
+    "clean milk production",
+    "dairy business planning"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "goat_farmer",
+   "qp_code": "AGR/Q4201",
+   "title": "Goat Farmer",
+   "sector": "livestock",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "dairy",
+    "agriculture"
+   ],
+   "family_fit": [
+    "livestock",
+    "agri_labour",
+    "farming"
+   ],
+   "demands": [
+    "outdoor"
+   ],
+   "setting": "rural",
+   "earning": [
+    6000,
+    15000
+   ],
+   "skills": [
+    "goat breeds & care",
+    "feeding",
+    "disease prevention",
+    "marketing livestock"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "poultry_farmer",
+   "qp_code": "AGR/Q4306",
+   "title": "Small Poultry Farmer",
+   "sector": "livestock",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "dairy",
+    "agriculture"
+   ],
+   "family_fit": [
+    "livestock",
+    "agri_labour",
+    "farming"
+   ],
+   "demands": [
+    "standing"
+   ],
+   "setting": "rural",
+   "earning": [
+    6000,
+    15000
+   ],
+   "skills": [
+    "broiler/layer rearing",
+    "biosecurity",
+    "feed management",
+    "marketing eggs & birds"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "organic_grower",
+   "qp_code": "AGR/Q1201",
+   "title": "Organic Grower",
+   "sector": "agriculture",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "agriculture"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "outdoor",
+    "standing"
+   ],
+   "setting": "rural",
+   "earning": [
+    7000,
+    18000
+   ],
+   "skills": [
+    "organic inputs",
+    "composting",
+    "crop planning",
+    "certification & marketing"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "mushroom_grower",
+   "qp_code": "AGR/Q7803",
+   "title": "Mushroom Grower",
+   "sector": "agriculture",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "agriculture",
+    "cooking"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [],
+   "setting": "rural",
+   "earning": [
+    6000,
+    15000
+   ],
+   "skills": [
+    "spawn & substrate",
+    "climate control",
+    "harvesting",
+    "packing & selling"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "micro_irrigation",
+   "qp_code": "AGR/Q1002",
+   "title": "Micro Irrigation Technician",
+   "sector": "agriculture",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "both",
+   "interests": [
+    "agriculture",
+    "construction"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "outdoor",
+    "standing"
+   ],
+   "setting": "rural",
+   "earning": [
+    8000,
+    15000
+   ],
+   "skills": [
+    "drip & sprinkler layout",
+    "pipe fitting",
+    "maintenance",
+    "farmer advisory"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "gardener",
+   "qp_code": "AGR/Q0801",
+   "title": "Gardener",
+   "sector": "agriculture",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "both",
+   "interests": [
+    "agriculture"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "outdoor",
+    "standing"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    14000
+   ],
+   "skills": [
+    "nursery raising",
+    "plant care",
+    "landscaping",
+    "tools handling"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "beekeeper",
+   "qp_code": "AGR/Q2301",
+   "title": "Bee Keeper",
+   "sector": "agriculture",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "agriculture"
+   ],
+   "family_fit": [
+    "farming",
+    "agri_labour"
+   ],
+   "demands": [
+    "outdoor"
+   ],
+   "setting": "rural",
+   "earning": [
+    5000,
+    12000
+   ],
+   "skills": [
+    "bee colony care",
+    "honey extraction",
+    "hive management",
+    "honey marketing"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "aquaculture_worker",
+   "qp_code": "AGR/Q4901",
+   "title": "Aquaculture Worker",
+   "sector": "fisheries",
+   "ssc": "Agriculture SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "both",
+   "interests": [
+    "agriculture",
+    "dairy"
+   ],
+   "family_fit": [
+    "fishing"
+   ],
+   "demands": [
+    "outdoor",
+    "standing"
+   ],
+   "setting": "rural",
+   "earning": [
+    7000,
+    14000
+   ],
+   "skills": [
+    "pond preparation",
+    "fish seed & feeding",
+    "water quality",
+    "harvest & sale"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "pickle_maker",
+   "qp_code": "FIC/Q0101",
+   "title": "Pickle Making Technician",
+   "sector": "food_processing",
+   "ssc": "Food Industry Capacity & Skill Initiative",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "cooking"
+   ],
+   "family_fit": [
+    "farming"
+   ],
+   "demands": [],
+   "setting": "rural",
+   "earning": [
+    5000,
+    12000
+   ],
+   "skills": [
+    "food hygiene (FSSAI)",
+    "pickle recipes & preservation",
+    "packaging & labelling",
+    "selling"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "craft_baker",
+   "qp_code": "FIC/Q5005",
+   "title": "Craft Baker",
+   "sector": "food_processing",
+   "ssc": "Food Industry Capacity & Skill Initiative",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "both",
+   "interests": [
+    "cooking"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    16000
+   ],
+   "skills": [
+    "bread & biscuit making",
+    "oven operation",
+    "food hygiene",
+    "costing"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "multi_cuisine_cook",
+   "qp_code": "THC/Q3006",
+   "title": "Multi Cuisine Cook",
+   "sector": "hospitality",
+   "ssc": "Tourism & Hospitality SSC",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 90,
+   "mode": "wage",
+   "interests": [
+    "cooking",
+    "hospitality"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing"
+   ],
+   "setting": "urban",
+   "earning": [
+    10000,
+    18000
+   ],
+   "skills": [
+    "Indian & continental cooking",
+    "kitchen hygiene",
+    "food costing",
+    "teamwork"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "fnb_steward",
+   "qp_code": "THC/Q0301",
+   "title": "Food & Beverage Service Steward",
+   "sector": "hospitality",
+   "ssc": "Tourism & Hospitality SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "hospitality",
+    "sales"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "hearing"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    15000
+   ],
+   "skills": [
+    "table service",
+    "guest communication",
+    "hygiene",
+    "basic English"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "room_attendant",
+   "qp_code": "THC/Q0202",
+   "title": "Room Attendant",
+   "sector": "hospitality",
+   "ssc": "Tourism & Hospitality SSC",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "wage",
+   "interests": [
+    "hospitality"
+   ],
+   "family_fit": [
+    "sanitation"
+   ],
+   "demands": [
+    "standing",
+    "lifting"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    14000
+   ],
+   "skills": [
+    "room cleaning standards",
+    "linen handling",
+    "guest etiquette",
+    "safety & hygiene"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "general_duty_assistant",
+   "qp_code": "HSS/Q5101",
+   "title": "General Duty Assistant",
+   "sector": "healthcare",
+   "ssc": "Healthcare SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 90,
+   "mode": "wage",
+   "interests": [
+    "healthcare"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "lifting",
+    "hearing"
+   ],
+   "setting": "both",
+   "earning": [
+    10000,
+    16000
+   ],
+   "skills": [
+    "patient care",
+    "infection control",
+    "vital signs",
+    "first aid"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "home_health_aide",
+   "qp_code": "HSS/Q5102",
+   "title": "Home Health Aide",
+   "sector": "healthcare",
+   "ssc": "Healthcare SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "healthcare"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing"
+   ],
+   "setting": "both",
+   "earning": [
+    10000,
+    18000
+   ],
+   "skills": [
+    "elderly care",
+    "hygiene support",
+    "first aid",
+    "communication"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "plumber_general",
+   "qp_code": "PSC/Q0104",
+   "title": "Plumber (General)",
+   "sector": "plumbing",
+   "ssc": "Indian Plumbing SSC",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "construction"
+   ],
+   "family_fit": [
+    "construction",
+    "sanitation"
+   ],
+   "demands": [
+    "standing",
+    "lifting"
+   ],
+   "setting": "both",
+   "earning": [
+    10000,
+    20000
+   ],
+   "skills": [
+    "pipe fitting",
+    "sanitary installation",
+    "leak repair",
+    "tools handling"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "asst_mason",
+   "qp_code": "CON/Q0101",
+   "title": "Assistant Mason",
+   "sector": "construction",
+   "ssc": "Construction SSC",
+   "nsqf_level": 2,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "wage",
+   "interests": [
+    "construction"
+   ],
+   "family_fit": [
+    "construction",
+    "agri_labour"
+   ],
+   "demands": [
+    "standing",
+    "lifting",
+    "outdoor",
+    "heights"
+   ],
+   "setting": "both",
+   "earning": [
+    9000,
+    14000
+   ],
+   "skills": [
+    "brick laying",
+    "mortar mixing",
+    "plastering basics",
+    "site safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "mason_general",
+   "qp_code": "CON/Q0103",
+   "title": "Mason General",
+   "sector": "construction",
+   "ssc": "Construction SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "construction"
+   ],
+   "family_fit": [
+    "construction"
+   ],
+   "demands": [
+    "standing",
+    "lifting",
+    "outdoor",
+    "heights"
+   ],
+   "setting": "both",
+   "earning": [
+    12000,
+    22000
+   ],
+   "skills": [
+    "masonry work",
+    "plastering",
+    "reading drawings",
+    "estimation"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "bar_bender",
+   "qp_code": "CON/Q0105",
+   "title": "Bar Bender & Steel Fixer",
+   "sector": "construction",
+   "ssc": "Construction SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "wage",
+   "interests": [
+    "construction",
+    "welding"
+   ],
+   "family_fit": [
+    "construction"
+   ],
+   "demands": [
+    "standing",
+    "lifting",
+    "outdoor",
+    "heights"
+   ],
+   "setting": "urban",
+   "earning": [
+    11000,
+    18000
+   ],
+   "skills": [
+    "bar bending schedule",
+    "steel fixing",
+    "tools handling",
+    "site safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "welder",
+   "qp_code": "CSC/Q0204",
+   "title": "Welding Technician",
+   "sector": "capital_goods",
+   "ssc": "Capital Goods SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 90,
+   "mode": "both",
+   "interests": [
+    "welding"
+   ],
+   "family_fit": [
+    "construction"
+   ],
+   "demands": [
+    "standing",
+    "vision"
+   ],
+   "setting": "urban",
+   "earning": [
+    12000,
+    22000
+   ],
+   "skills": [
+    "arc welding",
+    "gas cutting",
+    "reading drawings",
+    "welding safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "carpenter",
+   "qp_code": "FFS/Q0102",
+   "title": "Carpenter - Wooden Furniture",
+   "sector": "furniture",
+   "ssc": "Furniture & Fittings SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "handicraft",
+    "construction"
+   ],
+   "family_fit": [
+    "carpentry"
+   ],
+   "demands": [
+    "standing",
+    "fine_motor"
+   ],
+   "setting": "both",
+   "earning": [
+    10000,
+    20000
+   ],
+   "skills": [
+    "wood joinery",
+    "power tools",
+    "finishing & polishing",
+    "measurement"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "leather_goods_maker",
+   "qp_code": "LSS/Q2301",
+   "title": "Leather Goods Stitcher",
+   "sector": "leather",
+   "ssc": "Leather SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "both",
+   "interests": [
+    "handicraft"
+   ],
+   "family_fit": [
+    "leather"
+   ],
+   "demands": [
+    "fine_motor",
+    "vision"
+   ],
+   "setting": "both",
+   "earning": [
+    8000,
+    14000
+   ],
+   "skills": [
+    "leather cutting",
+    "machine stitching",
+    "finishing",
+    "quality checks"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "footwear_cutter",
+   "qp_code": "LSS/Q2101",
+   "title": "Cutter - Footwear",
+   "sector": "leather",
+   "ssc": "Leather SSC",
+   "nsqf_level": 4,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "handicraft"
+   ],
+   "family_fit": [
+    "leather"
+   ],
+   "demands": [
+    "standing",
+    "fine_motor"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    15000
+   ],
+   "skills": [
+    "pattern reading",
+    "leather cutting",
+    "material saving",
+    "machine safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "handloom_weaver",
+   "qp_code": "TSC/Q7301",
+   "title": "Handloom Weaver",
+   "sector": "textiles",
+   "ssc": "Textile SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "self",
+   "interests": [
+    "handicraft",
+    "tailoring"
+   ],
+   "family_fit": [
+    "weaving"
+   ],
+   "demands": [
+    "fine_motor",
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    6000,
+    12000
+   ],
+   "skills": [
+    "loom operation",
+    "design & dyeing basics",
+    "quality",
+    "market linkage"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "pottery_artisan",
+   "qp_code": "HCS/Q9001",
+   "title": "Terracotta & Pottery Artisan",
+   "sector": "handicrafts",
+   "ssc": "Handicrafts & Carpet SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "self",
+   "interests": [
+    "handicraft"
+   ],
+   "family_fit": [
+    "pottery"
+   ],
+   "demands": [
+    "fine_motor"
+   ],
+   "setting": "rural",
+   "earning": [
+    6000,
+    12000
+   ],
+   "skills": [
+    "clay preparation",
+    "wheel & mould work",
+    "firing & glazing",
+    "online & fair selling"
+   ],
+   "women_friendly": false,
+   "home_based": true
+  },
+  {
+   "id": "data_entry_operator",
+   "qp_code": "SSC/Q2212",
+   "title": "Domestic Data Entry Operator",
+   "sector": "it_ites",
+   "ssc": "IT-ITeS SSC",
+   "nsqf_level": 4,
+   "min_edu": 4,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "computer"
+   ],
+   "family_fit": [],
+   "demands": [
+    "vision"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    15000
+   ],
+   "skills": [
+    "typing (Hindi/English)",
+    "MS Office",
+    "data accuracy",
+    "email & internet"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "csc_vle",
+   "qp_code": "SSC/Q2210",
+   "title": "Common Service Centre Operator (VLE)",
+   "sector": "it_ites",
+   "ssc": "IT-ITeS SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "self",
+   "interests": [
+    "computer",
+    "sales"
+   ],
+   "family_fit": [],
+   "demands": [
+    "vision"
+   ],
+   "setting": "rural",
+   "earning": [
+    7000,
+    18000
+   ],
+   "skills": [
+    "e-governance services",
+    "digital payments",
+    "computer basics",
+    "customer service"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "tally_accounts",
+   "qp_code": "BSC/Q8101",
+   "title": "Accounts Assistant using Tally",
+   "sector": "bfsi",
+   "ssc": "BFSI SSC",
+   "nsqf_level": 4,
+   "min_edu": 4,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "wage",
+   "interests": [
+    "computer"
+   ],
+   "family_fit": [],
+   "demands": [
+    "vision"
+   ],
+   "setting": "urban",
+   "earning": [
+    10000,
+    17000
+   ],
+   "skills": [
+    "bookkeeping",
+    "Tally & GST",
+    "MS Excel",
+    "banking basics"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "business_correspondent",
+   "qp_code": "BSC/Q0201",
+   "title": "Business Correspondent & Facilitator",
+   "sector": "bfsi",
+   "ssc": "BFSI SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "sales",
+    "computer"
+   ],
+   "family_fit": [],
+   "demands": [],
+   "setting": "rural",
+   "earning": [
+    7000,
+    15000
+   ],
+   "skills": [
+    "banking products",
+    "micro-ATM & AEPS",
+    "KYC",
+    "financial literacy"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "retail_sales",
+   "qp_code": "RAS/Q0104",
+   "title": "Retail Sales Associate",
+   "sector": "retail",
+   "ssc": "Retailers Association SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "wage",
+   "interests": [
+    "sales"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "hearing"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    15000
+   ],
+   "skills": [
+    "customer handling",
+    "billing",
+    "stock display",
+    "product knowledge"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "kirana_entrepreneur",
+   "qp_code": "RAS/Q0701",
+   "title": "Retail Trainee Associate / Small Store Owner",
+   "sector": "retail",
+   "ssc": "Retailers Association SSC",
+   "nsqf_level": 3,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "self",
+   "interests": [
+    "sales"
+   ],
+   "family_fit": [],
+   "demands": [],
+   "setting": "rural",
+   "earning": [
+    6000,
+    15000
+   ],
+   "skills": [
+    "inventory",
+    "digital payments",
+    "credit & pricing",
+    "customer relations"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  },
+  {
+   "id": "delivery_associate",
+   "qp_code": "LSC/Q2305",
+   "title": "Delivery Associate",
+   "sector": "logistics",
+   "ssc": "Logistics SSC",
+   "nsqf_level": 3,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "wage",
+   "interests": [
+    "logistics",
+    "driving"
+   ],
+   "family_fit": [],
+   "demands": [
+    "outdoor",
+    "lifting"
+   ],
+   "setting": "urban",
+   "earning": [
+    10000,
+    18000
+   ],
+   "skills": [
+    "route planning",
+    "app-based delivery",
+    "cash handling",
+    "customer etiquette"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "warehouse_packer",
+   "qp_code": "LSC/Q2306",
+   "title": "Warehouse Packer",
+   "sector": "logistics",
+   "ssc": "Logistics SSC",
+   "nsqf_level": 3,
+   "min_edu": 1,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "wage",
+   "interests": [
+    "logistics"
+   ],
+   "family_fit": [
+    "agri_labour",
+    "construction"
+   ],
+   "demands": [
+    "standing",
+    "lifting"
+   ],
+   "setting": "urban",
+   "earning": [
+    9000,
+    14000
+   ],
+   "skills": [
+    "packing standards",
+    "labelling & scanning",
+    "safe lifting",
+    "inventory basics"
+   ],
+   "women_friendly": true,
+   "home_based": false
+  },
+  {
+   "id": "lmv_driver",
+   "qp_code": "ASC/Q9703",
+   "title": "Commercial Vehicle Driver (LMV)",
+   "sector": "automotive",
+   "ssc": "Automotive SSC",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 45,
+   "mode": "both",
+   "interests": [
+    "driving"
+   ],
+   "family_fit": [],
+   "demands": [
+    "vision",
+    "hearing",
+    "locomotor"
+   ],
+   "setting": "both",
+   "earning": [
+    12000,
+    22000
+   ],
+   "skills": [
+    "safe driving",
+    "traffic rules",
+    "vehicle upkeep",
+    "licence preparation"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "two_wheeler_mechanic",
+   "qp_code": "ASC/Q1411",
+   "title": "Two & Three Wheeler Service Technician",
+   "sector": "automotive",
+   "ssc": "Automotive SSC",
+   "nsqf_level": 4,
+   "min_edu": 2,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "driving",
+    "welding"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "fine_motor"
+   ],
+   "setting": "both",
+   "earning": [
+    9000,
+    18000
+   ],
+   "skills": [
+    "engine servicing",
+    "brake & clutch repair",
+    "EV basics",
+    "customer handling"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "ev_service",
+   "qp_code": "ASC/Q1463",
+   "title": "EV Service Technician",
+   "sector": "automotive",
+   "ssc": "Automotive SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 60,
+   "mode": "both",
+   "interests": [
+    "driving",
+    "electrical",
+    "solar"
+   ],
+   "family_fit": [],
+   "demands": [
+    "standing",
+    "vision"
+   ],
+   "setting": "urban",
+   "earning": [
+    12000,
+    22000
+   ],
+   "skills": [
+    "battery & motor basics",
+    "EV diagnostics",
+    "charging systems",
+    "electrical safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "security_guard",
+   "qp_code": "MEP/Q7199",
+   "title": "Unarmed Security Guard",
+   "sector": "security",
+   "ssc": "Management & Entrepreneurship SSC",
+   "nsqf_level": 4,
+   "min_edu": 3,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "wage",
+   "interests": [
+    "sales"
+   ],
+   "family_fit": [
+    "sanitation"
+   ],
+   "demands": [
+    "standing",
+    "vision",
+    "hearing"
+   ],
+   "setting": "urban",
+   "earning": [
+    10000,
+    16000
+   ],
+   "skills": [
+    "access control",
+    "emergency response",
+    "reporting",
+    "fire safety"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "housekeeping_mech_sanitation",
+   "qp_code": "PSC/Q0301",
+   "title": "Sanitation & Mechanised Cleaning Technician",
+   "sector": "plumbing",
+   "ssc": "Indian Plumbing SSC",
+   "nsqf_level": 3,
+   "min_edu": 0,
+   "min_age": 18,
+   "duration_days": 30,
+   "mode": "both",
+   "interests": [
+    "construction",
+    "hospitality"
+   ],
+   "family_fit": [
+    "sanitation"
+   ],
+   "demands": [
+    "standing"
+   ],
+   "setting": "both",
+   "earning": [
+    10000,
+    16000
+   ],
+   "skills": [
+    "mechanised sewer cleaning",
+    "safety gear (PPE)",
+    "machine operation",
+    "sanitation entrepreneurship"
+   ],
+   "women_friendly": false,
+   "home_based": false
+  },
+  {
+   "id": "digital_literacy",
+   "qp_code": "SSC/Q9701",
+   "title": "Digital Literacy & Smartphone Use (Bridge)",
+   "sector": "it_ites",
+   "ssc": "IT-ITeS SSC",
+   "nsqf_level": 1,
+   "min_edu": 0,
+   "min_age": 15,
+   "duration_days": 15,
+   "mode": "both",
+   "interests": [
+    "computer",
+    "sales",
+    "mobile_repair"
+   ],
+   "family_fit": [],
+   "demands": [],
+   "setting": "both",
+   "earning": [
+    0,
+    0
+   ],
+   "skills": [
+    "smartphone basics",
+    "UPI payments",
+    "government apps (UMANG, DigiLocker)",
+    "online safety"
+   ],
+   "women_friendly": true,
+   "home_based": true
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+# AAJEEVIKA SAATHI (आजीविका साथी)
+
+**An AI voice assistant for livelihood mapping and NSQF-aligned skilling recommendations for Scheduled Caste
+communities under the Grant-in-Aid (GIA) component of PM-AJAY.** Built for Smart India Hackathon.
+
+Beneficiaries don't fill in a form. They have a short, friendly voice conversation in their own language.
+The assistant builds a livelihood profile from that conversation. It then recommends explained, region-aware
+NSQF courses, lists skill gaps, nearby training centres and relevant government schemes, and records
+interest for follow-up. District officials get a dashboard to track the pipeline from interview to placement
+and to plan training batches.
+
+## What it does
+
+| Need from the problem statement | How Saathi handles it |
+|---|---|
+| Voice-first, no forms, low literacy | A 12-question empathetic interview. Users can speak (browser speech recognition, or server STT for voice notes), type, or tap big option chips. Every reply is also read aloud. |
+| Regional languages & dialects | English, Hindi, Marathi, Bengali, Tamil, Telugu. Understands Hinglish and romanised speech, dialect words (e.g. *mochi*, *dihadi*, *kheti*), and native-script digits. Optionally Claude understands free code-mixed speech. |
+| Collect education, family occupation, current work, skills/interests, mobility, physical constraints, self vs wage preference, location | All captured as structured slots. Facts volunteered early (e.g. "I'm 24, 10th pass, from Bihar") fill later questions automatically. |
+| AI/ML profiling & recommendation | An explainable hybrid recommender (see below) over 50 NSQF qualifications. It outputs a score breakdown, reasons in the user's language, skill gaps, foundation gaps, RPL eligibility and bridge-course flags. |
+| Region-specific opportunities | A state × sector demand index weights the ranking, and training centres are matched by state and district. |
+| IVR for feature phones | `/ivr/voice` and `/ivr/gather` return TwiML. There is a DTMF language menu, "press 1 for…" options, speech input, keypad age entry, 0 to skip, and a repeat on silence. |
+| WhatsApp voice notes | `/whatsapp/webhook` (Twilio format) takes text or voice notes (transcribed by Sarvam STT) and replies with numbered options. |
+| Kiosk / lightweight mobile | A ~15 KB vanilla-JS PWA with offline app shell. `/?kiosk=1` gives large text and auto-reset. |
+| GIA issues: road map & planning | **Perspective plan**: district-wise training need from recommendations, suggested batches, and gaps where no training partner exists. |
+| GIA issues: placement after skilling | Enrolment pipeline (interested → enrolled → in training → completed / dropped → placed / self-employed), with employer and income. The dashboard shows placement and dropout rates. |
+| GIA issues: coordination, ground support | A registry of training partners, employers, financial consultants, field coordinators and departments. Coordinators can be assigned and CSV exported for the corporation or ministry. |
+| Financial linkage | Scheme matching: PM-AJAY GIA, PM-DAKSH, PMKVY (incl. RPL), DDU-GKY, NSFDC, PMEGP, MUDRA, Stand-Up India, PM Vishwakarma (traditional artisans), NAMASTE (sanitation workers). |
+
+## Architecture
+
+```
+ Web / Kiosk PWA ─┐
+ WhatsApp (Twilio)─┼──► FastAPI ──► Interview engine ──► NLU (rules + optional Claude)
+ IVR (TwiML) ──────┤                     │
+ SMS/USSD gateway ─┘                     ▼
+                                 Recommender ──► NSQF catalogue, state demand index, centres, schemes
+                                         │
+                                  SQLite (beneficiaries, sessions, transcripts,
+                                  recommendations, enrolments, partners)
+                                         │
+                                  Admin API + dashboard (/admin)
+```
+
+* `app/interview.py` is a channel-agnostic slot-filling conversation engine with empathetic acknowledgements, retries, skips and restart.
+* `app/nlu.py` handles offline multilingual understanding: an option lexicon in 6 scripts plus romanised Hindi, number words, native digits, and "volunteered fact" extraction.
+* `app/llm.py` is the optional Claude layer. It extracts structured facts (Pydantic structured outputs) from free, dialect-heavy speech and writes a short spoken counsellor summary in the user's language. Every call falls back to rules.
+* `app/recommender.py` is the explainable scorer:
+  `interest 35 + family/traditional occupation 15 + regional demand 20 + self/wage fit 10 + mobility 10 + education/NSQF-level fit 10`.
+  Physical constraints and minimum age are hard filters. Education below the minimum is kept but flagged "bridge course". Results are capped at 2 per sector for diversity.
+* `app/speech.py` does server STT (Sarvam `saarika`) for WhatsApp voice notes and browsers without Web Speech. It is isolated so Bhashini or AI4Bharat IndicConformer can be swapped in.
+
+### Prior work reviewed
+Earlier SIH attempts at this problem statement informed the design:
+[Saksham](https://github.com/varuntutejaa/Saksham) (NQR/PM-AJAY data, lexicon-based skill mapping, graceful offline fallbacks),
+[RojiSetu](https://github.com/shridhar-1/rojisetu) (empathetic conversation, admin view of plan gaps),
+[livelihood_SIH](https://github.com/sjkaran/livelihood_SIH) and [Aajeevika-Saathi (CoderDebajyoti)](https://github.com/CoderDebajyoti/Aajeevika-Saathi).
+Saathi combines their strongest ideas and adds several things those projects did not show: real IVR/DTMF and WhatsApp channels, RPL and bridge-course detection, scheme matching, perspective planning and placement tracking.
+For production speech, [AI4Bharat](https://ai4bharat.iitm.ac.in/) IndicConformer/IndicTTS and Bhashini are the natural open models to plug in.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+ADMIN_TOKEN=secret uvicorn app.main:app --reload
+# Beneficiary app:  http://localhost:8000/        (kiosk: /?kiosk=1)
+# Admin dashboard:  http://localhost:8000/admin   (token: secret, click "Add demo data")
+# API docs:         http://localhost:8000/docs
+```
+
+Docker: `docker build -t saathi . && docker run -p 8000:8000 -e ADMIN_TOKEN=secret -v saathi:/data saathi`
+
+Tests: `pytest` (24 tests cover NLU, i18n completeness, the recommender, web/WhatsApp/IVR flows, admin and the LLM merge path).
+
+### Configuration (`.env.example`)
+| Variable | Purpose |
+|---|---|
+| `ADMIN_TOKEN` | Admin dashboard/API token (**change it**) |
+| `DB_PATH` | SQLite file |
+| `ANTHROPIC_API_KEY`, `LLM_MODEL` | Optional: turns on Claude understanding and summaries (default model `claude-opus-5`) |
+| `SARVAM_API_KEY` | Optional: server speech-to-text for WhatsApp voice notes |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media |
+| `PUBLIC_BASE_URL` | Absolute callback URLs for IVR |
+
+### Connecting channels
+* **IVR:** point a Twilio (or TwiML-compatible) number's voice webhook to `POST {BASE}/ivr/voice`.
+* **WhatsApp:** point the Twilio WhatsApp sender's inbound webhook to `POST {BASE}/whatsapp/webhook`.
+* **Other providers (Exotel, Gupshup, Meta Cloud API, SMS/USSD):** bridge to `POST /api/channels/{sms|ussd|whatsapp|partner}/message` with `{"sender": "...", "text": "..."}`. It returns `{"reply": "..."}`.
+
+## Key API
+| Method | Path | |
+|---|---|---|
+| POST | `/api/sessions` | start interview `{lang, channel}` |
+| POST | `/api/sessions/{id}/messages` | `{text}` or `{choice: [option keys]}` |
+| POST | `/api/sessions/{id}/interest` | register interest in recommendation *n* |
+| POST | `/api/recommend` | stateless recommendation for partner portals |
+| GET | `/api/courses`, `/api/centres`, `/api/schemes`, `/api/states` | reference data |
+| GET | `/api/admin/stats`, `/beneficiaries`, `/enrollments`, `/perspective-plan`, `/partners`, `/export/beneficiaries.csv` | admin (header `X-Admin-Token`) |
+
+## Data: read before production
+* `app/data/nsqf_courses.json` is a **curated seed** of 50 NSQF qualifications. Verify QP codes and levels against the
+  [National Qualifications Register](https://nqr.gov.in) and the PM-AJAY course list, or load the official list with
+  `python scripts/import_courses.py courses.csv`.
+* `app/data/regional.json` holds **illustrative** state demand indices and placeholder training centres. Replace them with district
+  skill plans and Skill India Digital / SC corporation training-partner data.
+* Webhooks are unauthenticated in this build. Add Twilio signature validation and HTTPS before going live, and review
+  consent and data-retention requirements (DPDP Act) for beneficiary data.
