@@ -1,7 +1,7 @@
 """Channel-agnostic conversational interview engine (slot filling with empathetic turns).
 
 The same engine powers the web/kiosk app, WhatsApp and IVR. Each turn:
- 1. understand the utterance (option number / keyword lexicon / optional Claude extraction),
+ 1. understand the utterance (option number / keyword lexicon / optional Gemini extraction),
  2. fill the current slot plus any extra facts the person volunteered,
  3. acknowledge, then ask the next unanswered question,
  4. once complete: save the beneficiary, run the recommender and return explained results.

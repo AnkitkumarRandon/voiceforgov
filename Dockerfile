@@ -1,8 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-COPY requirements-ai.txt .
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-ai.txt
+RUN pip install --no-cache-dir -r requirements.txt
 COPY app app
 COPY web web
 ENV DB_PATH=/data/aajeevika.db

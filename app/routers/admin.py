@@ -277,6 +277,14 @@ def export_csv(state: str | None = None):
                              headers={"Content-Disposition": "attachment; filename=beneficiaries.csv"})
 
 
+@router.get("/llm-status")
+def llm_status():
+    """Gemini key-rotation health: which keys are ready, cooling down after a limit, or disabled."""
+    from .. import llm
+
+    return {"enabled": settings.llm_enabled, "models": settings.gemini_models, "keys": llm.pool.status()}
+
+
 @router.post("/seed-demo")
 def seed_demo(n: int = Query(60, ge=1, le=500)):
     from ..demo import seed

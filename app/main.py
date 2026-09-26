@@ -18,7 +18,8 @@ async def lifespan(_app):
     db.init_db()
     if settings.admin_token == "change-me":
         log.warning("ADMIN_TOKEN is the default 'change-me' - set it before deploying.")
-    log.info("LLM understanding: %s", "on" if settings.llm_enabled else "off (rule-based NLU)")
+    log.info("Gemini understanding: %s", f"on ({len(settings.gemini_keys)} key(s), models {settings.gemini_models})"
+             if settings.llm_enabled else "off (rule-based NLU)")
     yield
 
 

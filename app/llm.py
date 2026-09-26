@@ -1,51 +1,174 @@
-"""Optional Claude layer: understands free, code-mixed, dialect speech and writes a short counsellor
+"""Optional Gemini layer: understands free, code-mixed, dialect speech and writes a short counsellor
 summary in the beneficiary's language. Every call has a rule-based fallback, so the app runs
-fully offline when ANTHROPIC_API_KEY is not set or the API is unreachable.
-"""
-import logging
-from typing import Literal, Optional
+fully offline when no GEMINI_API_KEYS are set or all keys are exhausted.
 
-from pydantic import BaseModel, Field
+Multiple API keys are rotated automatically: when a key hits its rate/quota limit (HTTP 429 /
+RESOURCE_EXHAUSTED) it is put on cooldown and the next key is used; invalid keys are disabled.
+"""
+import json
+import logging
+import re
+import threading
+import time
+
+import httpx
 
 from . import catalog
 from .config import settings
-from .i18n import LANGS, OPTIONS
+from .i18n import LANGS, OPTIONS, SLOT_KEYS
 
 log = logging.getLogger("aajeevika.llm")
 
-_client = None
+API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
+DEFAULT_COOLDOWN = 60          # seconds, when Google gives no retry hint
+DAILY_QUOTA_COOLDOWN = 3600    # re-check hourly once a per-day quota is exhausted
 
 
-def _get_client():
-    global _client
-    if _client is None:
-        import anthropic
+class KeyPool:
+    """Thread-safe round-robin pool of API keys with per-key cooldown."""
 
-        _client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=20.0, max_retries=1)
-    return _client
+    def __init__(self, keys: list[str]):
+        self._lock = threading.Lock()
+        self.keys = list(dict.fromkeys(k.strip() for k in keys if k.strip()))
+        self._next = 0
+        self._cool_until: dict[str, float] = {}
+        self._disabled: set[str] = set()
+        self.stats = {k: {"ok": 0, "limited": 0, "errors": 0} for k in self.keys}
+
+    def __len__(self):
+        return len(self.keys)
+
+    def candidates(self) -> list[str]:
+        """Usable keys in rotation order, starting after the last one used."""
+        now = time.time()
+        with self._lock:
+            n = len(self.keys)
+            order = [self.keys[(self._next + i) % n] for i in range(n)] if n else []
+            ready = [k for k in order if k not in self._disabled and self._cool_until.get(k, 0) <= now]
+            if ready:
+                self._next = (self.keys.index(ready[0]) + 1) % n
+            return ready
+
+    def mark_ok(self, key: str):
+        with self._lock:
+            self.stats[key]["ok"] += 1
+
+    def mark_limited(self, key: str, seconds: float):
+        with self._lock:
+            self._cool_until[key] = time.time() + seconds
+            self.stats[key]["limited"] += 1
+        log.warning("Gemini key %s hit its limit; cooling down %ds, switching key", mask(key), seconds)
+
+    def mark_error(self, key: str, disable: bool = False):
+        with self._lock:
+            self.stats[key]["errors"] += 1
+            if disable:
+                self._disabled.add(key)
+        if disable:
+            log.error("Gemini key %s rejected (invalid/forbidden) - disabled", mask(key))
+
+    def status(self) -> list[dict]:
+        now = time.time()
+        with self._lock:
+            return [{
+                "key": mask(k),
+                "state": "disabled" if k in self._disabled else
+                         ("cooling_down" if self._cool_until.get(k, 0) > now else "ready"),
+                "retry_in_s": max(0, round(self._cool_until.get(k, 0) - now)),
+                **self.stats[k],
+            } for k in self.keys]
 
 
-def _lit(slot: str):
-    return Literal[tuple(OPTIONS[slot].keys())]  # type: ignore[valid-type]
+def mask(key: str) -> str:
+    return f"{key[:4]}…{key[-4:]}" if len(key) > 10 else "****"
 
 
-StateKey = Literal[tuple(catalog.states().keys())]  # type: ignore[valid-type]
+pool = KeyPool(settings.gemini_keys)
 
 
-class Extraction(BaseModel):
-    """Facts stated by the beneficiary in this utterance. Leave a field null unless clearly stated."""
-    name: Optional[str] = None
-    age: Optional[int] = None
-    gender: Optional[_lit("gender")] = None
-    state: Optional[StateKey] = None
-    district: Optional[str] = None
-    education: Optional[_lit("education")] = None
-    family_occupation: Optional[_lit("family_occupation")] = None
-    current_work: Optional[_lit("current_work")] = None
-    interests: list[_lit("interests")] = Field(default_factory=list)
-    mobility: Optional[_lit("mobility")] = None
-    constraint: Optional[_lit("constraint")] = None
-    work_pref: Optional[_lit("work_pref")] = None
+class GeminiUnavailable(Exception):
+    pass
+
+
+def _retry_seconds(resp: httpx.Response) -> float:
+    try:
+        err = resp.json().get("error", {})
+    except ValueError:
+        return DEFAULT_COOLDOWN
+    msg = err.get("message", "")
+    for d in err.get("details", []):
+        delay = d.get("retryDelay")
+        if delay:
+            m = re.match(r"([\d.]+)s", delay)
+            if m:
+                return max(1.0, float(m.group(1)))
+    if re.search(r"per ?day|PerDay|daily", msg, re.IGNORECASE):
+        return DAILY_QUOTA_COOLDOWN
+    ra = resp.headers.get("retry-after")
+    return float(ra) if ra and ra.isdigit() else DEFAULT_COOLDOWN
+
+
+def generate(body: dict, timeout: float = 20.0) -> dict:
+    """POST generateContent, rotating across keys and models. Raises GeminiUnavailable."""
+    if not settings.llm_enabled:
+        raise GeminiUnavailable("no Gemini keys configured")
+    for model in settings.gemini_models:
+        keys = pool.candidates()
+        if not keys:
+            raise GeminiUnavailable("all Gemini keys are cooling down or disabled")
+        model_missing = False
+        for key in keys:
+            try:
+                r = httpx.post(f"{API_ROOT}/models/{model}:generateContent", json=body, timeout=timeout,
+                               headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+            except httpx.HTTPError as e:
+                log.warning("Gemini network error with key %s: %s", mask(key), e)
+                pool.mark_error(key)
+                continue
+            if r.status_code == 200:
+                pool.mark_ok(key)
+                return r.json()
+            if r.status_code == 429:
+                pool.mark_limited(key, _retry_seconds(r))
+                continue
+            if r.status_code == 404:
+                log.warning("Gemini model %s not found; trying next model", model)
+                model_missing = True
+                break
+            if r.status_code in (401, 403) or (r.status_code == 400 and "API_KEY" in r.text):
+                pool.mark_error(key, disable=True)
+                continue
+            # 5xx / overloaded: try the next key
+            log.warning("Gemini HTTP %s with key %s", r.status_code, mask(key))
+            pool.mark_error(key)
+        if not model_missing:
+            break
+    raise GeminiUnavailable("no Gemini key/model succeeded")
+
+
+def _text(resp: dict) -> str | None:
+    cands = resp.get("candidates") or []
+    if not cands or cands[0].get("finishReason") not in (None, "STOP", "MAX_TOKENS"):
+        return None
+    parts = (cands[0].get("content") or {}).get("parts") or []
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip() or None
+
+
+def _enum(values) -> dict:
+    return {"type": "STRING", "enum": list(values), "nullable": True}
+
+
+def extraction_schema() -> dict:
+    props = {
+        "name": {"type": "STRING", "nullable": True},
+        "age": {"type": "INTEGER", "nullable": True},
+        "state": _enum(catalog.states().keys()),
+        "district": {"type": "STRING", "nullable": True},
+        "interests": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(OPTIONS["interests"])}},
+    }
+    for slot in ("gender", "education", "family_occupation", "current_work", "mobility", "constraint", "work_pref"):
+        props[slot] = _enum(OPTIONS[slot].keys())
+    return {"type": "OBJECT", "properties": props}
 
 
 SYSTEM = (
@@ -53,12 +176,13 @@ SYSTEM = (
     "Scheduled Caste beneficiaries under India's PM-AJAY scheme. Input is a transcribed voice answer that "
     "may be in Hindi, Marathi, Bengali, Tamil, Telugu, English, a local dialect, or code-mixed/romanised. "
     "Map what the person said onto the profile fields. Only fill a field when the utterance clearly states "
-    "it; leave everything else null or empty. The question being answered is given for context: a short "
-    "answer such as a number or a single word usually answers that question. Option meanings: "
-    "education none=no schooling, primary=up to class 5, middle=up to class 8, secondary=class 10, "
-    "higher_secondary=class 12. family_occupation is the family's traditional work; current_work is what "
-    "the person does now. constraint is a physical or health limitation (standing covers standing long or "
-    "lifting). mobility is how far they can travel for work."
+    "it; leave everything else null or empty. Pay attention to negation (\"no problem with my legs\" means "
+    "constraint none). The question being answered is given for context: a short answer such as a number or "
+    "a single word usually answers that question. Option meanings: education none=no schooling, "
+    "primary=up to class 5, middle=up to class 8, secondary=class 10, higher_secondary=class 12. "
+    "family_occupation is the family's traditional work; current_work is what the person does now. "
+    "constraint is a physical or health limitation (standing covers standing long or lifting). "
+    "mobility is how far they can travel for work."
 )
 
 
@@ -66,37 +190,47 @@ def extract(utterance: str, current_slot: str | None, lang: str) -> dict:
     """Returns only the fields the model filled. Empty dict on any failure."""
     if not settings.llm_enabled or not utterance.strip():
         return {}
-    import anthropic
-
+    body = {
+        "systemInstruction": {"parts": [{"text": SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text":
+            f"Language selected: {LANGS.get(lang, {}).get('name', lang)}\n"
+            f"Question being answered: {current_slot or 'general'}\n"
+            f"Beneficiary said: {utterance}"}]}],
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json",
+                             "responseSchema": extraction_schema(), "maxOutputTokens": 4096},
+    }
     try:
-        resp = _get_client().messages.parse(
-            model=settings.llm_model,
-            max_tokens=1024,
-            system=SYSTEM,
-            output_config={"effort": "low"},
-            messages=[{
-                "role": "user",
-                "content": f"Language selected: {LANGS.get(lang, {}).get('name', lang)}\n"
-                           f"Question being answered: {current_slot or 'general'}\n"
-                           f"Beneficiary said: {utterance}",
-            }],
-            output_format=Extraction,
-        )
-    except anthropic.RateLimitError:
-        log.warning("Claude rate limited; using rule-based NLU")
+        text = _text(generate(body))
+        data = json.loads(text) if text else {}
+    except GeminiUnavailable as e:
+        log.info("Gemini skipped: %s", e)
         return {}
-    except anthropic.APIStatusError as e:
-        log.warning("Claude API error %s; using rule-based NLU", e.status_code)
+    except ValueError:
+        log.warning("Gemini returned invalid JSON")
         return {}
-    except anthropic.APIConnectionError:
-        log.warning("Claude unreachable; using rule-based NLU")
-        return {}
-    if resp.stop_reason == "refusal" or resp.parsed_output is None:
-        return {}
-    data = resp.parsed_output.model_dump()
-    out = {k: v for k, v in data.items() if v not in (None, [], "")}
-    if "age" in out and not (14 <= out["age"] <= 70):
-        out.pop("age")
+    return _validate(data)
+
+
+def _validate(data: dict) -> dict:
+    out = {}
+    for k, v in (data or {}).items():
+        if k not in SLOT_KEYS or v in (None, "", []):
+            continue
+        if k == "age":
+            if isinstance(v, int) and 14 <= v <= 70:
+                out[k] = v
+        elif k == "interests":
+            vals = [i for i in v if i in OPTIONS["interests"]] if isinstance(v, list) else []
+            if vals:
+                out[k] = vals
+        elif k == "state":
+            if v in catalog.states():
+                out[k] = v
+        elif k in OPTIONS:
+            if v in OPTIONS[k]:
+                out[k] = v
+        elif isinstance(v, str):
+            out[k] = v.strip()[:60]
     return out
 
 
@@ -104,26 +238,20 @@ def counsellor_summary(profile: dict, recs: list[dict], lang: str) -> str | None
     """A warm 3-4 sentence summary in the user's language, spoken at the end of the interview."""
     if not settings.llm_enabled or not recs:
         return None
-    import anthropic
-
     top = "; ".join(f"{r['title']} (NSQF {r['nsqf_level']}, {r['duration_days']} days, Rs {r['earning_text']}/month; "
                     f"why: {', '.join(r['reasons'][:2])}; gaps: {', '.join(r['skill_gaps'][:3])})" for r in recs[:3])
+    body = {
+        "systemInstruction": {"parts": [{"text":
+            "You are a kind livelihood counsellor speaking to a beneficiary with limited literacy. "
+            f"Reply only in {LANGS.get(lang, {}).get('name', 'Hindi')} using simple everyday words, "
+            "3-4 short sentences, no lists, no markdown, suitable to be read aloud. Encourage them, name the "
+            "best-fit training and why, mention the one most important skill to build, and say a coordinator "
+            "will help with enrolment. Do not invent facts beyond what is given."}]},
+        "contents": [{"role": "user", "parts": [{"text": f"Profile: {profile}\nTop recommendations: {top}"}]}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 4096},
+    }
     try:
-        resp = _get_client().messages.create(
-            model=settings.llm_model,
-            max_tokens=1024,
-            output_config={"effort": "low"},
-            system=("You are a kind livelihood counsellor speaking to a beneficiary with limited literacy. "
-                    f"Reply only in {LANGS.get(lang, {}).get('name', 'Hindi')} using simple everyday words, "
-                    "3-4 short sentences, no lists, no markdown, suitable to be read aloud. Encourage them, name the "
-                    "best-fit training and why, mention the one most important skill to build, and say a coordinator "
-                    "will help with enrolment. Do not invent facts beyond what is given."),
-            messages=[{"role": "user", "content": f"Profile: {profile}\nTop recommendations: {top}"}],
-        )
-    except anthropic.APIError as e:
-        log.warning("Claude summary failed: %s", type(e).__name__)
+        return _text(generate(body))
+    except GeminiUnavailable as e:
+        log.info("Gemini summary skipped: %s", e)
         return None
-    if resp.stop_reason == "refusal":
-        return None
-    text = "".join(b.text for b in resp.content if b.type == "text").strip()
-    return text or None

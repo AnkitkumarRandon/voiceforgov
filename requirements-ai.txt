@@ -1,3 +1,0 @@
-# Optional: Claude-powered free-speech understanding & counsellor summaries
-# Install with: pip install -r requirements-ai.txt  (needs ANTHROPIC_API_KEY)
-anthropic>=1.0

@@ -120,7 +120,7 @@ def test_admin_workflow(client):
 
 
 def test_llm_extraction_merges(client, monkeypatch):
-    """With Claude enabled, facts the rules miss are taken from the model's structured output."""
+    """With Gemini enabled, facts the rules miss are taken from the model's structured output."""
     monkeypatch.setattr(settings, "llm_enabled", True)
     calls = []
 

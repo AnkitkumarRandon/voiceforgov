@@ -14,7 +14,7 @@ and to plan training batches.
 | Need from the problem statement | How Saathi handles it |
 |---|---|
 | Voice-first, no forms, low literacy | A 12-question empathetic interview. Users can speak (browser speech recognition, or server STT for voice notes), type, or tap big option chips. Every reply is also read aloud. |
-| Regional languages & dialects | English, Hindi, Marathi, Bengali, Tamil, Telugu. Understands Hinglish and romanised speech, dialect words (e.g. *mochi*, *dihadi*, *kheti*), and native-script digits. Optionally Claude understands free code-mixed speech. |
+| Regional languages & dialects | English, Hindi, Marathi, Bengali, Tamil, Telugu. Understands Hinglish and romanised speech, dialect words (e.g. *mochi*, *dihadi*, *kheti*), and native-script digits. Optionally Gemini understands free code-mixed speech. |
 | Collect education, family occupation, current work, skills/interests, mobility, physical constraints, self vs wage preference, location | All captured as structured slots. Facts volunteered early (e.g. "I'm 24, 10th pass, from Bihar") fill later questions automatically. |
 | AI/ML profiling & recommendation | An explainable hybrid recommender (see below) over 50 NSQF qualifications. It outputs a score breakdown, reasons in the user's language, skill gaps, foundation gaps, RPL eligibility and bridge-course flags. |
 | Region-specific opportunities | A state × sector demand index weights the ranking, and training centres are matched by state and district. |
@@ -43,7 +43,7 @@ and to plan training batches.
 
 * `app/interview.py` is a channel-agnostic slot-filling conversation engine with empathetic acknowledgements, retries, skips and restart.
 * `app/nlu.py` handles offline multilingual understanding: an option lexicon in 6 scripts plus romanised Hindi, number words, native digits, and "volunteered fact" extraction.
-* `app/llm.py` is the optional Claude layer. It extracts structured facts (Pydantic structured outputs) from free, dialect-heavy speech and writes a short spoken counsellor summary in the user's language. Every call falls back to rules.
+* `app/llm.py` is the optional **Gemini** layer. It extracts structured facts (JSON-schema output) from free, dialect-heavy speech and writes a short spoken counsellor summary in the user's language. It **rotates across multiple API keys**: when a key hits its rate/quota limit (HTTP 429) it cools down for Google's suggested delay (about 1 hour for daily quotas) and the next key is used. Invalid keys are disabled, and an unknown model name falls back to the next model. If every key is exhausted, the built-in rules take over.
 * `app/recommender.py` is the explainable scorer:
   `interest 35 + family/traditional occupation 15 + regional demand 20 + self/wage fit 10 + mobility 10 + education/NSQF-level fit 10`.
   Physical constraints and minimum age are hard filters. Education below the minimum is kept but flagged "bridge course". Results are capped at 2 per sector for diversity.
@@ -64,7 +64,6 @@ Requires **Python 3.10+** (macOS ships 3.9 - install 3.12 from python.org or `br
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-# optional AI layer: pip install -r requirements-ai.txt  and set ANTHROPIC_API_KEY
 ADMIN_TOKEN=secret uvicorn app.main:app --reload
 # Beneficiary app:  http://localhost:8000/        (kiosk: /?kiosk=1)
 # Admin dashboard:  http://localhost:8000/admin   (token: secret, click "Add demo data")
@@ -73,14 +72,19 @@ ADMIN_TOKEN=secret uvicorn app.main:app --reload
 
 Docker: `docker build -t saathi . && docker run -p 8000:8000 -e ADMIN_TOKEN=secret -v saathi:/data saathi`
 
-Tests: `pytest` (24 tests cover NLU, i18n completeness, the recommender, web/WhatsApp/IVR flows, admin and the LLM merge path).
+Tests: `pytest` (31 tests cover NLU, i18n completeness, the recommender, web/WhatsApp/IVR flows, admin and the Gemini key rotation).
 
-### Configuration (`.env.example`)
+### Configuration
+Copy `.env.example` to `.env` and fill it in; the app reads `.env` automatically.
+Run `python scripts/check_gemini_keys.py` to check every Gemini key (valid? rate-limited? which models it can use).
+The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling_down / disabled).
+
 | Variable | Purpose |
 |---|---|
 | `ADMIN_TOKEN` | Admin dashboard/API token (**change it**) |
 | `DB_PATH` | SQLite file |
-| `ANTHROPIC_API_KEY`, `LLM_MODEL` | Optional: turns on Claude understanding and summaries (default model `claude-opus-5`) |
+| `GEMINI_API_KEYS` | Optional: one or more Gemini keys, comma-separated (or `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, …). Keys rotate automatically when a limit is hit |
+| `GEMINI_MODELS` | Models tried in order (default `gemini-flash-latest,gemini-2.5-flash`) |
 | `SARVAM_API_KEY` | Optional: server speech-to-text for WhatsApp voice notes |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media |
 | `PUBLIC_BASE_URL` | Absolute callback URLs for IVR |
