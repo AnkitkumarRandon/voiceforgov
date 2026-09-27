@@ -193,7 +193,9 @@
           ${r.foundation_gaps.length ? `<div class="meta">${esc(tr("foundation"))}: ${r.foundation_gaps.map(esc).join("; ")}</div>` : ""}
         </details>
         <details><summary>${esc(tr("centres"))}</summary>
-          <ul>${r.centres.map((x) => `<li>${esc(x.name)}${x.phone ? " · " + esc(x.phone) : ""}${x.illustrative ? ` <span class="tag warn">${esc(tr("sample"))}</span>` : ""}</li>`).join("") || "<li>-</li>"}</ul>
+          <ul>${r.centres.map((x) => `<li><b>${esc(x.name)}</b>${x.district ? " · " + esc(x.district) : ""}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ""}
+            ${x.address ? `<br><span class="meta">${esc(x.address)}</span>` : ""}
+            ${x.illustrative ? ` <span class="tag warn">${esc(tr("sample"))}</span>` : ` <span class="tag">${esc(x.type || "")} · ${esc(x.source || "")}</span>`}</li>`).join("") || "<li>-</li>"}</ul>
           <a href="https://www.skillindiadigital.gov.in" target="_blank" rel="noopener">${esc(tr("findReal"))}</a>
         </details>`;
       const b = document.createElement("button");

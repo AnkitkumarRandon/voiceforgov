@@ -1,0 +1,69 @@
+import httpx
+
+from app import catalog, sidh
+
+REC = {
+    "SourceId": "GR19000281", "TcName": "GOVT ITI KRISHNANAGAR-II RUNNING UNDER PTP",
+    "TcSpocName": "Someone", "TcSpocEmail": "someone@example.com", "SourceSystem": "ITI", "TcSpocMobile": "9000000000",
+    "TradeDetails": [{"CourseName": "Fitter (NSQF)"}, {"CourseName": "Electronics Mechanic (NSQF)"},
+                     {"CourseName": "Electrician (NSQF)"}, {"CourseName": "Welder (NSQF)"},
+                     {"CourseName": "Computer Operator and Programming Assistant (NSQF)"}],
+    "Id": "1-18e8ee0c",
+    "TcLocation": {"District": "NADIA", "AddressLine1": "Mayakole, Bahadurpur,Nadia", "AddressLine2": "",
+                   "State": "WEST BENGAL", "Latitude": "23.43", "Longitude": "88.46"},
+}
+
+
+def rec(state, i):
+    return {**REC, "Id": f"id-{state}-{i}", "SourceId": f"S{state[:3]}{i}", "TcLocation": {**REC["TcLocation"], "State": state}}
+
+
+def test_normalize_maps_state_trades_and_drops_personal_fields():
+    c = sidh.normalize(REC, "2026-09-27")
+    assert c["state"] == "west_bengal" and c["district"] == "Nadia" and c["type"] == "ITI"
+    assert c["phone"] == "9000000000" and not c["illustrative"] and c["lat"] == 23.43
+    assert {"asst_electrician", "welder", "data_entry_operator", "mobile_repair"} <= set(c["courses"])
+    assert "Someone" not in str(c) and "example.com" not in str(c)
+
+
+def test_trade_mapping_examples():
+    assert sidh.map_trade("Sewing Machine Operator") == ["sewing_machine_operator", "self_employed_tailor"]
+    assert sidh.map_trade("Solar PV Installer (Suryamitra)")[0] == "solar_pv_installer"
+    assert sidh.map_trade("Wheelchair assistant") == []
+    assert sidh.map_trade("Dairy Farmer/Entrepreneur") == ["dairy_farmer"]
+
+
+def test_unknown_state_skipped():
+    assert sidh.normalize(rec("LADAKH", 1), "2026-09-27") is None
+
+
+def test_fetch_state_pages_and_filters_other_states():
+    pages = {1: [rec("RAJASTHAN", i) for i in range(3)] + [rec("WEST BENGAL", 9)],
+             2: [rec("RAJASTHAN", i) for i in range(3, 5)]}
+    bodies = []
+
+    def handler(request):
+        body = __import__("json").loads(request.content)
+        bodies.append(body)
+        return httpx.Response(200, json={"IsSuccess": True, "Data": pages.get(body["PageNumber"], [])})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    out = sidh.fetch_state("Rajasthan", page_size=4, max_pages=5, delay=0, client=client)
+    assert len(out) == 5 and all(r["TcLocation"]["State"] == "RAJASTHAN" for r in out)
+    assert bodies[0]["State"] == "RAJASTHAN" and [b["PageNumber"] for b in bodies] == [1, 2]
+
+
+def test_fetch_stops_if_state_filter_ignored():
+    client = httpx.Client(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"Data": [rec("WEST BENGAL", i) for i in range(4)]})))
+    assert sidh.fetch_state("RAJASTHAN", page_size=4, max_pages=5, delay=0, client=client) == []
+
+
+def test_real_centres_replace_samples_and_never_cross_state(monkeypatch):
+    real = [sidh.normalize(rec("RAJASTHAN", 1), "2026-09-27")]
+    real[0]["district"] = "Jaipur"
+    monkeypatch.setattr(catalog, "centres", lambda: real + [c for c in catalog.regional()["centres"] if c["state"] != "rajasthan"])
+    got = catalog.find_centres("asst_electrician", "rajasthan", "jaipur")
+    assert got and got[0]["source"] == "Skill India Digital Hub"
+    assert catalog.find_centres("asst_electrician", "bihar", None)[0]["state"] == "bihar"
+    assert catalog.find_centres("beekeeper", "rajasthan", None) == []  # no real centre offers it -> nothing, not another state

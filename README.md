@@ -104,6 +104,15 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 | GET | `/api/courses`, `/api/centres`, `/api/schemes`, `/api/states` | reference data |
 | GET | `/api/admin/stats`, `/beneficiaries`, `/enrollments`, `/perspective-plan`, `/partners`, `/export/beneficiaries.csv` | admin (header `X-Admin-Token`) |
 
+## Real training centres (Skill India Digital Hub)
+```bash
+python scripts/import_sidh_centres.py --fetch --states RAJASTHAN "UTTAR PRADESH" --max-pages 5
+# or, from pages captured with scripts/fetch_sidh_centres.py:
+python scripts/import_sidh_centres.py --from-raw
+```
+The importer calls the public SIDH training-centre API, keeps only records for the requested state, and maps each centre's trades onto the app's NSQF courses. It saves the result to `app/data/centres_sidh.json`.
+Imported states use real centres (name, type, district, address, contact number, source); other states keep the sample centres. Personal SPOC names and emails are not stored.
+
 ## Data: read before production
 * `app/data/nsqf_courses.json` is a **curated seed** of 50 NSQF qualifications. Verify QP codes and levels against the
   [National Qualifications Register](https://nqr.gov.in) and the PM-AJAY course list, or load the official list with

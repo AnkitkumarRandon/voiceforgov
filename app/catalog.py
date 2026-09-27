@@ -36,8 +36,19 @@ def demand(state: str | None) -> dict[str, float]:
     return regional()["demand"].get(state or "", {})
 
 
+@lru_cache
+def real_centres() -> list[dict]:
+    """Centres imported from Skill India Digital Hub (scripts/import_sidh_centres.py), if any."""
+    f = DATA_DIR / "centres_sidh.json"
+    return json.loads(f.read_text(encoding="utf-8"))["centres"] if f.exists() else []
+
+
+@lru_cache
 def centres() -> list[dict]:
-    return regional()["centres"]
+    """Real SIDH centres where imported; sample centres only for states with no real data."""
+    real = real_centres()
+    covered = {c["state"] for c in real}
+    return real + [c for c in regional()["centres"] if c["state"] not in covered]
 
 
 def _in_script(s: str, lang: str) -> bool:
@@ -62,9 +73,9 @@ def state_options(lang: str) -> list[dict]:
 def find_centres(course_id: str, state: str | None, district: str | None, limit: int = 3) -> list[dict]:
     pool = [c for c in centres() if course_id in c["courses"]]
     if state:
-        in_state = [c for c in pool if c["state"] == state]
-        pool = in_state or pool
-    if district:
-        d = district.strip().lower()
-        pool.sort(key=lambda c: 0 if re.sub(r"\s+", " ", c["district"].lower()) == d else 1)
+        # Never suggest a centre in another state.
+        pool = [c for c in pool if c["state"] == state]
+    d = re.sub(r"\s+", " ", district or "").strip().lower()
+    # Same district first, then real centres before sample ones.
+    pool.sort(key=lambda c: (0 if d and c["district"].lower() == d else 1, 1 if c.get("illustrative") else 0))
     return pool[:limit]
