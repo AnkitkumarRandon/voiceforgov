@@ -67,3 +67,13 @@ def test_real_centres_replace_samples_and_never_cross_state(monkeypatch):
     assert got and got[0]["source"] == "Skill India Digital Hub"
     assert catalog.find_centres("asst_electrician", "bihar", None)[0]["state"] == "bihar"
     assert catalog.find_centres("beekeeper", "rajasthan", None) == []  # no real centre offers it -> nothing, not another state
+
+
+def test_trades_seen_in_real_sidh_data():
+    assert sidh.map_trade("House Keeper (NSQF)") == ["room_attendant"]
+    assert sidh.map_trade("Hospital House Keeping (NSQF)") == ["room_attendant"]
+    assert sidh.map_trade("Food Production (General) (NSQF)") == ["multi_cuisine_cook"]
+    assert sidh.map_trade("Finance Executive (NSQF)") == ["tally_accounts"]
+    assert sidh.map_trade("Health Sanitary Inspector (NSQF)") == ["housekeeping_mech_sanitation"]
+    assert sidh.map_trade("Information Communication Technology SystemMaintenance (NSQF)") == ["cctv_tech"]
+    assert sidh.map_trade("Architectural Draughtsman (NSQF)") == []

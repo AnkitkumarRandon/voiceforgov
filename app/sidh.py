@@ -36,7 +36,7 @@ TRADE_MAP: list[tuple[str, list[str]]] = [
     (r"electric vehicle|\bev\b", ["ev_service"]),
     (r"electrician|wireman|electrical", ["asst_electrician"]),
     (r"mobile|smartphone|handset", ["mobile_repair"]),
-    (r"cctv", ["cctv_tech"]),
+    (r"cctv|system ?maintenance|network", ["cctv_tech"]),
     (r"electronics? mechanic|electronic", ["mobile_repair", "cctv_tech"]),
     (r"embroider", ["hand_embroiderer"]),
     (r"sewing|tailor|dress ?making|garment|apparel|fashion", ["sewing_machine_operator", "self_employed_tailor"]),
@@ -53,9 +53,9 @@ TRADE_MAP: list[tuple[str, list[str]]] = [
     (r"fish|aqua", ["aquaculture_worker"]),
     (r"pickle|food process|fruit|vegetable|preserv", ["pickle_maker"]),
     (r"bak(er|ery)", ["craft_baker"]),
-    (r"\bcook|chef|kitchen|culinary", ["multi_cuisine_cook"]),
+    (r"\bcook|chef|kitchen|culinary|food production", ["multi_cuisine_cook"]),
     (r"food (and|&) beverage|steward|waiter", ["fnb_steward"]),
-    (r"housekeep|room attendant", ["room_attendant"]),
+    (r"house ?keep|room attendant", ["room_attendant"]),
     (r"general duty|\bgda\b", ["general_duty_assistant"]),
     (r"home health|care ?giver|patient care|geriatric", ["home_health_aide"]),
     (r"plumb", ["plumber_general"]),
@@ -67,7 +67,7 @@ TRADE_MAP: list[tuple[str, list[str]]] = [
     (r"leather", ["leather_goods_maker"]),
     (r"weav|loom|handloom", ["handloom_weaver"]),
     (r"potter|terracotta|ceramic", ["pottery_artisan"]),
-    (r"tally|account", ["tally_accounts"]),
+    (r"tally|account|finance executive", ["tally_accounts"]),
     (r"business correspondent|banking|\bbfsi\b", ["business_correspondent"]),
     (r"common service|\bcsc\b|village level", ["csc_vle"]),
     (r"computer|data entry|\bcopa\b|\bit\b|software|office", ["data_entry_operator"]),
@@ -78,7 +78,7 @@ TRADE_MAP: list[tuple[str, list[str]]] = [
     (r"driver|driving", ["lmv_driver"]),
     (r"two wheeler|motor ?cycle|mechanic.*(motor|vehicle|auto)|automobile|automotive", ["two_wheeler_mechanic"]),
     (r"security", ["security_guard"]),
-    (r"sanitation|sewer|septic", ["housekeeping_mech_sanitation"]),
+    (r"sanitation|sanitary|sewer|septic", ["housekeeping_mech_sanitation"]),
 ]
 
 

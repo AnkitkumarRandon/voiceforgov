@@ -64,7 +64,9 @@ def main():
         print(f"  {st}: {len(cs)} centres ({mapped} offer courses the app recommends)")
     unmapped = sorted({t for c in new for t in c["trades"] if not sidh.map_trade(t)})
     if unmapped:
-        print(f"\nTrades not linked to any app course ({len(unmapped)}), e.g.: {', '.join(unmapped[:15])}")
+        print(f"\nTrades not linked to any app course ({len(unmapped)}):")
+        for t in unmapped:
+            print(f"  - {t}")
     print(f"\nSaved {OUT.relative_to(ROOT)}. Restart the server to use it.")
 
 
