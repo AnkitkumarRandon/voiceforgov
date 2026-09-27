@@ -77,3 +77,20 @@ def test_trades_seen_in_real_sidh_data():
     assert sidh.map_trade("Health Sanitary Inspector (NSQF)") == ["housekeeping_mech_sanitation"]
     assert sidh.map_trade("Information Communication Technology SystemMaintenance (NSQF)") == ["cctv_tech"]
     assert sidh.map_trade("Architectural Draughtsman (NSQF)") == []
+
+
+def test_more_real_trades():
+    assert sidh.map_trade("Mechanic Two & Three Wheeler (NSQF)") == ["two_wheeler_mechanic"]
+    assert sidh.map_trade("Mechanic (Tractor) (NSQF)") == ["two_wheeler_mechanic"]
+    assert sidh.map_trade("Mechanic Diesel (NSQF)") == ["two_wheeler_mechanic"]
+    assert sidh.map_trade("Information Technology (NSQF)") == ["data_entry_operator"]
+    assert sidh.map_trade("Stenographer & Secretarial Assistant (Hindi) (NSQF)") == ["data_entry_operator"]
+    assert sidh.map_trade("Marketing Executive (NSQF)") == ["retail_sales", "kirana_entrepreneur"]
+    assert sidh.map_trade("Surveyor (NSQF)") == []
+
+
+def test_committed_centres_file_loads():
+    real = catalog.real_centres()
+    if real:  # present once someone has imported SIDH data
+        assert all(c["source"] == "Skill India Digital Hub" and not c["illustrative"] for c in real)
+        assert sum(1 for c in real if c["courses"]) / len(real) > 0.9

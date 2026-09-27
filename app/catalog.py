@@ -40,7 +40,18 @@ def demand(state: str | None) -> dict[str, float]:
 def real_centres() -> list[dict]:
     """Centres imported from Skill India Digital Hub (scripts/import_sidh_centres.py), if any."""
     f = DATA_DIR / "centres_sidh.json"
-    return json.loads(f.read_text(encoding="utf-8"))["centres"] if f.exists() else []
+    if not f.exists():
+        return []
+    from .sidh import map_trade  # local import: sidh imports catalog
+
+    out = json.loads(f.read_text(encoding="utf-8"))["centres"]
+    for c in out:
+        # Re-link trades on load so improvements to the trade mapping apply without re-importing.
+        linked = []
+        for tr in c.get("trades", []):
+            linked += [x for x in map_trade(tr) if x not in linked]
+        c["courses"] = linked
+    return out
 
 
 @lru_cache
