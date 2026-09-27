@@ -31,7 +31,7 @@ def main():
     g.add_argument("--from-raw", action="store_true", help=f"parse files in {RAW}")
     ap.add_argument("--states", nargs="+", default=["RAJASTHAN"])
     ap.add_argument("--page-size", type=int, default=50)
-    ap.add_argument("--max-pages", type=int, default=5)
+    ap.add_argument("--max-pages", type=int, default=5, help="0 = all pages")
     ap.add_argument("--delay", type=float, default=2.0)
     ap.add_argument("--replace", action="store_true", help="drop previously imported centres instead of merging")
     args = ap.parse_args()
@@ -41,7 +41,7 @@ def main():
         records = []
         for st in args.states:
             try:
-                records += sidh.fetch_state(st, args.page_size, args.max_pages, args.delay)
+                records += sidh.fetch_state(st, args.page_size, args.max_pages or 1000, args.delay)
             except Exception as e:  # keep going with other states
                 print(f"!! {st}: {e}")
     else:

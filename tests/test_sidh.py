@@ -100,3 +100,28 @@ def test_food_beverage_and_floriculture():
     assert sidh.map_trade("Food Beverage (NSQF)") == ["fnb_steward"]
     assert sidh.map_trade("Floriculture & Landscaping (NSQF)") == ["gardener"]
     assert sidh.map_trade("Early Childhood Educator(NSQF)") == []
+
+
+def test_fetch_all_pages_uses_total_from_metadata():
+    def handler(request):
+        page = __import__("json").loads(request.content)["PageNumber"]
+        data = [rec("UTTAR PRADESH", (page - 1) * 3 + i) for i in range(3)]
+        return httpx.Response(200, json={"Data": data, "MetaData": {"TotalCount": 7}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    out = sidh.fetch_state("UTTAR PRADESH", page_size=3, max_pages=1000, delay=0, client=client)
+    assert len(out) == 9  # stops after page 3 because 9 >= TotalCount 7
+
+
+def test_lookup_speed_with_many_centres(monkeypatch):
+    import time
+    base = sidh.normalize(rec("UTTAR PRADESH", 0), "2026-09-28")
+    many = [dict(base, id=f"x{i}", district=f"D{i % 75}") for i in range(20000)]
+    catalog._centre_index.cache_clear()
+    monkeypatch.setattr(catalog, "centres", lambda: many)
+    catalog._centre_index()
+    t = time.perf_counter()
+    for _ in range(100):
+        catalog.find_centres("asst_electrician", "uttar_pradesh", "D3")
+    assert (time.perf_counter() - t) / 100 < 0.05
+    catalog._centre_index.cache_clear()

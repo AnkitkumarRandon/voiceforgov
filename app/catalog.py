@@ -81,12 +81,23 @@ def state_options(lang: str) -> list[dict]:
     return [{"key": k, "label": state_label(k, lang)} for k in states()]
 
 
+@lru_cache
+def _centre_index() -> dict[tuple[str, str], list[dict]]:
+    """(state, course_id) -> centres, built once so lookups stay fast with thousands of centres."""
+    idx: dict[tuple[str, str], list[dict]] = {}
+    for c in centres():
+        for cid in c["courses"]:
+            idx.setdefault((c["state"], cid), []).append(c)
+    return idx
+
+
 def find_centres(course_id: str, state: str | None, district: str | None, limit: int = 3) -> list[dict]:
-    pool = [c for c in centres() if course_id in c["courses"]]
     if state:
         # Never suggest a centre in another state.
-        pool = [c for c in pool if c["state"] == state]
+        pool = _centre_index().get((state, course_id), [])
+    else:
+        pool = [c for c in centres() if course_id in c["courses"]]
     d = re.sub(r"\s+", " ", district or "").strip().lower()
     # Same district first, then real centres before sample ones.
-    pool.sort(key=lambda c: (0 if d and c["district"].lower() == d else 1, 1 if c.get("illustrative") else 0))
-    return pool[:limit]
+    return sorted(pool, key=lambda c: (0 if d and c["district"].lower() == d else 1,
+                                       1 if c.get("illustrative") else 0))[:limit]

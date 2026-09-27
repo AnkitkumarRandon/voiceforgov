@@ -114,6 +114,16 @@ def records_of(payload: dict) -> list[dict]:
     return []
 
 
+def total_count(payload: dict) -> int | None:
+    """Total number of matching centres, if the API reports it in MetaData."""
+    meta = payload.get("MetaData") if isinstance(payload, dict) else None
+    if isinstance(meta, dict):
+        for k, v in meta.items():
+            if re.search(r"total.*(count|record)|^count$|totalitems", k, re.IGNORECASE) and isinstance(v, int):
+                return v
+    return None
+
+
 def normalize(rec: dict, fetched_on: str) -> dict | None:
     loc = rec.get("TcLocation") or {}
     st = state_key(loc.get("State"))
@@ -163,9 +173,13 @@ def fetch_state(state_name: str, page_size: int = 50, max_pages: int = 20, delay
         seen.update(x.get("Id") for x in recs)
         mine = [x for x in new if ((x.get("TcLocation") or {}).get("State") or "").strip().upper() == want]
         out += mine
-        log.info("%s page %d: %d records, %d in state", want, page, len(recs), len(mine))
-        if len(recs) < page_size or not new:
+        total = total_count(r.json())
+        log.info("%s page %d: %d records, %d in state%s", want, page, len(recs), len(mine),
+                 f" ({len(out)}/{total} so far)" if total else f" ({len(out)} so far)")
+        if len(recs) < page_size or not new or (total and len(out) >= total):
             break
+        if page == max_pages:
+            log.warning("Stopped at --max-pages %d; more centres may exist for %s (raise --max-pages)", max_pages, want)
         if recs and not mine:
             log.warning("API returned records from other states - the State filter may have been ignored")
             break
