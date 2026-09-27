@@ -1,6 +1,6 @@
 // Caches the app shell so the UI loads instantly on slow/flaky networks. API calls always go to network.
-const CACHE = "saathi-v2";
-const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/manifest.json", "/icon.svg"];
+const CACHE = "saathi-v3";
+const SHELL = ["/", "/index.html", "/style.css", "/fx.js", "/app.js", "/manifest.json", "/icon.svg"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

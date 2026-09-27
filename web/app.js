@@ -35,6 +35,8 @@
 
   const state = { sid: null, lang: "hi", bcp47: "hi-IN", q: null, multi: new Set(), speak: true, serverStt: false, busy: false };
   const tr = (k) => (L[state.lang] || L.en)[k] || L.en[k];
+  const fx = (m) => window.SaathiFx && window.SaathiFx.setMode(m);
+  const GLYPH = { en: "A", hi: "अ", mr: "म", bn: "অ", ta: "த", te: "త" };
 
   // ---------- API ----------
   async function api(path, body) {
@@ -53,6 +55,8 @@
               speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith(state.lang));
     if (v) u.voice = v;
     u.rate = 0.95;
+    u.onstart = () => fx("speaking");
+    u.onend = u.onerror = () => { if (!speechSynthesis.speaking) fx("idle"); };
     speechSynthesis.speak(u);
   }
 
@@ -69,10 +73,11 @@
       recog.interimResults = false;
       recog.maxAlternatives = 1;
       $("micBtn").classList.add("live");
+      fx("listening");
       $("textInput").placeholder = tr("listening");
       recog.onresult = (e) => send(e.results[0][0].transcript);
       recog.onerror = () => {};
-      recog.onend = () => { recog = null; $("micBtn").classList.remove("live"); $("textInput").placeholder = tr("type"); };
+      recog.onend = () => { recog = null; $("micBtn").classList.remove("live"); fx("idle"); $("textInput").placeholder = tr("type"); };
       recog.start();
     } else if (state.serverStt && navigator.mediaDevices && window.MediaRecorder) {
       if (recorder) { recorder.stop(); return; }
@@ -83,6 +88,7 @@
         recorder.onstop = async () => {
           stream.getTracks().forEach((t) => t.stop());
           $("micBtn").classList.remove("live");
+          fx("idle");
           recorder = null;
           const fd = new FormData();
           fd.append("file", new Blob(chunks, { type: "audio/webm" }), "voice.webm");
@@ -92,6 +98,7 @@
         };
         recorder.start();
         $("micBtn").classList.add("live");
+        fx("listening");
         setTimeout(() => recorder && recorder.state === "recording" && recorder.stop(), 8000);
       });
     } else {
@@ -166,6 +173,7 @@
       s.onclick = () => send("skip");
       box.appendChild(s);
     }
+    if (box.childElementCount) requestAnimationFrame(() => box.scrollIntoView({ behavior: "smooth", block: "end" }));
     $("textInput").inputMode = q.type === "number" ? "numeric" : "text";
   }
 
@@ -191,14 +199,14 @@
     }
     (res.recommendations || []).forEach((r, i) => {
       const c = document.createElement("div");
-      c.className = "card";
+      c.className = "card rec tilt";
       const tags = [
         r.rpl_eligible ? `<span class="tag">${esc(tr("rpl"))}</span>` : "",
         r.needs_bridge ? `<span class="tag warn">${esc(tr("bridge"))}</span>` : "",
       ].join("");
       c.innerHTML = `
         <span class="score">${Math.round(r.score)}%</span>
-        <h3>${i + 1}. ${esc(r.title)}</h3>
+        <h3>${esc(r.title)}</h3>
         <div class="meta">${esc(r.qp_code)} · ${esc(tr("level"))} ${r.nsqf_level} · ${r.duration_days} ${esc(tr("days"))} · ${esc(r.earning_text)} ${esc(tr("perMonth"))}</div>
         <div>${tags}</div>
         <strong>${esc(tr("why"))}</strong>
@@ -273,12 +281,14 @@
     addMsg(text, "me");
     $("textInput").value = "";
     state.busy = true;
+    fx("thinking");
     try {
       apply(await api(`/api/sessions/${state.sid}/messages`, { text, choice }));
     } catch (e) {
       addMsg("⚠ Network problem - please try again.", "bot");
     } finally {
       state.busy = false;
+      if (!("speechSynthesis" in window) || !speechSynthesis.speaking) fx("idle");
     }
   }
 
@@ -309,11 +319,11 @@
     m.languages.forEach((l) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = l.name;
+      b.innerHTML = `<span class="glyph" lang="${esc(l.code)}">${esc(GLYPH[l.code] || l.name[0])}</span><span class="lname">${esc(l.name)}</span>`;
       b.onclick = () => begin(l.code);
       grid.appendChild(b);
     });
-    if (!SR && !state.serverStt) $("micBtn").classList.add("hidden");
+    // The orb stays visible without speech input; tapping it explains that typing / options work instead.
   }).catch(() => { $("offline").classList.remove("hidden"); });
 
   $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("textInput").value); });
@@ -321,9 +331,8 @@
   $("restartBtn").addEventListener("click", restart);
   $("speakerBtn").addEventListener("click", () => {
     state.speak = !state.speak;
-    $("speakerBtn").textContent = state.speak ? "🔊" : "🔇";
     $("speakerBtn").setAttribute("aria-pressed", String(state.speak));
-    if (!state.speak && "speechSynthesis" in window) speechSynthesis.cancel();
+    if (!state.speak && "speechSynthesis" in window) { speechSynthesis.cancel(); fx("idle"); }
   });
   addEventListener("online", () => $("offline").classList.add("hidden"));
   addEventListener("offline", () => $("offline").classList.remove("hidden"));
