@@ -136,6 +136,8 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
     slot = session["current_slot"]
     spec = SLOT_SPEC[slot]
     value = None
+    # What Gemini contributed this turn (shown in the UI / API so its effect is visible).
+    ai_info = {"called": False, "fields": {}, "model": None}
 
     if choice:
         valid = set(nlu.slot_options(slot))
@@ -154,11 +156,16 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
             if not re.fullmatch(r"[\d\s]+", nlu.normalize(text)):
                 extra = nlu.extract_opportunistic(text, profile)
                 ai = llm.extract(text, slot, lang)
+                call = llm.last_call()
+                if call:
+                    ai_info.update(called=True, model=call["model"])
                 if value is None and ai.get(slot) not in (None, []):
                     value = ai[slot]
+                    ai_info["fields"][slot] = value
                 for k, v in ai.items():
-                    if k != slot and k not in profile and k in SLOT_SPEC:
-                        extra.setdefault(k, v)
+                    if k != slot and k not in profile and k in SLOT_SPEC and k not in extra:
+                        extra[k] = v
+                        ai_info["fields"][k] = v
             for k, v in extra.items():
                 if k != slot and k not in profile:
                     profile[k] = v
@@ -174,7 +181,7 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
             q = question_payload(slot, lang)
             lines = [t(UI, "not_understood", lang), q["text"]]
             db.log_message(session_id, "assistant", " ".join(lines))
-            return _reply(session, lines, q, understood=False)
+            return _reply(session, lines, q, understood=False, ai=ai_info)
     else:
         session["retries"] = 0
         if value is not None:
@@ -196,11 +203,11 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
         q = question_payload(nxt, lang)
         lines.append(q["text"])
         db.log_message(session_id, "assistant", " ".join(lines))
-        return _reply(session, lines, q, understood=True)
-    return _finalize(session, lines)
+        return _reply(session, lines, q, understood=True, ai=ai_info)
+    return _finalize(session, lines, ai_info)
 
 
-def _finalize(session: dict, lines: list[str]) -> dict:
+def _finalize(session: dict, lines: list[str], ai_info: dict | None = None) -> dict:
     lang = session["lang"]
     profile = session["profile"]
     clean = _clean_profile(profile)
@@ -209,6 +216,9 @@ def _finalize(session: dict, lines: list[str]) -> dict:
     schemes = recommender.schemes_for(clean, recs)
     db.save_recommendations(bid, recs)
     summary = llm.counsellor_summary(clean, recs, lang)
+    ai_info = dict(ai_info or {"called": False, "fields": {}, "model": None})
+    if summary:
+        ai_info.update(called=True, summary=True, model=(llm.last_call() or {}).get("model"))
     session.update(status="completed", current_slot=None, beneficiary_id=bid, recommendations=recs)
     db.save_session(session)
 
@@ -222,7 +232,7 @@ def _finalize(session: dict, lines: list[str]) -> dict:
     lines.append(t(UI, "choose_course", lang, n=len(recs)))
     db.log_message(session["id"], "assistant", " ".join(lines))
     return _reply(session, lines, None, done=True, beneficiary_id=bid, recommendations=recs,
-                  schemes=schemes, summary=summary)
+                  schemes=schemes, summary=summary, ai=ai_info)
 
 
 def register_interest(session: dict, index: int) -> dict | None:

@@ -142,3 +142,15 @@ def test_llm_extraction_merges(client, monkeypatch):
 
 def test_llm_disabled_is_noop():
     assert llm.extract("anything", "age", "hi") == {}
+
+
+def test_ai_contribution_reported(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_enabled", True)
+    monkeypatch.setattr(llm, "extract", lambda text, slot, lang: {"family_occupation": "pottery"} if "mitti" in text else {})
+    monkeypatch.setattr(llm, "last_call", lambda: {"model": "gemini-x", "key": "AIza…abcd"})
+    sid = client.post("/api/sessions", json={"lang": "en"}).json()["session_id"]
+    for a in ["Gita", "30", "female", "Odisha", "Cuttack", "8th"]:
+        r = client.post(f"/api/sessions/{sid}/messages", json={"text": a}).json()
+    assert r["ai"]["called"] and r["ai"]["fields"] == {}          # rules understood "8th"
+    r = client.post(f"/api/sessions/{sid}/messages", json={"text": "ghar mein mitti ka kaam"}).json()
+    assert r["ai"] == {"called": True, "fields": {"family_occupation": "pottery"}, "model": "gemini-x"}

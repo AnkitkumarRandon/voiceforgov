@@ -89,6 +89,12 @@ def mask(key: str) -> str:
 
 
 pool = KeyPool(settings.gemini_keys)
+_last = threading.local()
+
+
+def last_call() -> dict | None:
+    """Model and masked key of the most recent successful Gemini call in this thread."""
+    return getattr(_last, "info", None)
 
 
 class GeminiUnavailable(Exception):
@@ -132,6 +138,7 @@ def generate(body: dict, timeout: float = 20.0) -> dict:
                 continue
             if r.status_code == 200:
                 pool.mark_ok(key)
+                _last.info = {"model": model, "key": mask(key)}
                 return r.json()
             if r.status_code == 429:
                 pool.mark_limited(key, model, _retry_seconds(r))
@@ -190,6 +197,7 @@ SYSTEM = (
 
 def extract(utterance: str, current_slot: str | None, lang: str) -> dict:
     """Returns only the fields the model filled. Empty dict on any failure."""
+    _last.info = None
     if not settings.llm_enabled or not utterance.strip():
         return {}
     body = {
@@ -210,7 +218,10 @@ def extract(utterance: str, current_slot: str | None, lang: str) -> dict:
     except ValueError:
         log.warning("Gemini returned invalid JSON")
         return {}
-    return _validate(data)
+    out = _validate(data)
+    info = last_call() or {}
+    log.info("Gemini extract [%s via key %s] slot=%s -> %s", info.get("model"), info.get("key"), current_slot, out)
+    return out
 
 
 def _validate(data: dict) -> dict:
@@ -253,7 +264,10 @@ def counsellor_summary(profile: dict, recs: list[dict], lang: str) -> str | None
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 4096},
     }
     try:
-        return _text(generate(body))
+        text = _text(generate(body))
     except GeminiUnavailable as e:
         log.info("Gemini summary skipped: %s", e)
         return None
+    info = last_call() or {}
+    log.info("Gemini summary [%s via key %s]: %s", info.get("model"), info.get("key"), (text or "")[:80])
+    return text

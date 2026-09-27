@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const KIOSK = params.get("kiosk") === "1";
+  const DEBUG = params.get("debug") === "1";
   if (KIOSK) document.body.classList.add("kiosk");
 
   const L = {
@@ -105,6 +106,22 @@
     d.textContent = text;
     $("chat").appendChild(d);
     d.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
+  // Small badge showing when Gemini (not the built-in rules) understood something or wrote the summary.
+  function showAi(ai) {
+    if (!ai) return;
+    const fields = Object.entries(ai.fields || {});
+    let text = "";
+    if (fields.length) text = `✨ Gemini understood: ${fields.map(([k, v]) => `${k.replace(/_/g, " ")} = ${[].concat(v).join(", ")}`).join("; ")}`;
+    if (ai.summary) text += `${text ? " · " : "✨ "}Gemini wrote the summary`;
+    if (!text && DEBUG) text = ai.called ? `Gemini called (${ai.model}) - rules already understood` : "Rules only (Gemini not called)";
+    if (!text) return;
+    if (ai.model && fields.length) text += ` (${ai.model})`;
+    const d = document.createElement("div");
+    d.className = "ai-badge";
+    d.textContent = text;
+    $("chat").appendChild(d);
   }
 
   function renderChips(q) {
@@ -214,6 +231,7 @@
     $("textInput").placeholder = tr("type");
     $("progressBar").style.width = `${res.done ? 100 : res.progress}%`;
     res.messages.forEach((m) => addMsg(m, "bot"));
+    showAi(res.ai);
     // Speak the conversational part; for results, speak summary + first recommendation only.
     say(res.done ? res.messages.filter((m) => !/^\d\./.test(m) || m.startsWith("1.")).join(" ") : res.messages.join(" "));
     state.q = res.question;
