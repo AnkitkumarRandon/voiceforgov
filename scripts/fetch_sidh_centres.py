@@ -31,7 +31,7 @@ OUT = Path(__file__).resolve().parent.parent / "app" / "data" / "sidh_raw"
 
 def looks_like_centres(data) -> bool:
     """Heuristic: a JSON payload containing a list of dicts that mention centre-ish fields."""
-    text = json.dumps(data)[:20000].lower()
+    text = json.dumps(data.get("body", data))[:20000].lower()
     return any(k in text for k in ("centre", "center", "tcname", "trainingcentre", "tc_name")) and "[" in text
 
 
@@ -55,7 +55,9 @@ def main():
                 def on_response(resp):
                     if "json" in (resp.headers.get("content-type") or ""):
                         try:
-                            captured.append((resp.url, resp.json()))
+                            req = resp.request
+                            captured.append((resp.url, {"_request": {"method": req.method, "post_data": req.post_data},
+                                                        "body": resp.json()}))
                         except Exception:
                             pass
 
@@ -73,8 +75,9 @@ def main():
                     f.write_text(json.dumps({"source_url": u, "data": d}, ensure_ascii=False, indent=1), encoding="utf-8")
                 print(f"   saved {len(hits or captured)} JSON response(s)"
                       f"{'' if hits else ' (none looked like centres - check the files / try --headed)'}")
-                for u, _ in hits[:3]:
-                    print(f"   API: {u}")
+                for u, d in hits[:3]:
+                    r = d["_request"]
+                    print(f"   API: {r['method']} {u}" + (f"  body={r['post_data'][:200]}" if r["post_data"] else ""))
                 time.sleep(args.delay)
         browser.close()
     print(f"\nDone. Raw files in {OUT}")
