@@ -73,7 +73,7 @@ for key, (names, towns, boosts) in STATES.items():
             "district": town,
             "courses": offered,
             "capacity": 60 + 20 * (i % 3),
-            "phone": "1800-000-0000",
+            "phone": None,  # placeholder centres carry no phone number
             "illustrative": True,
         })
 
