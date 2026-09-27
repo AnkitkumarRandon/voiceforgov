@@ -94,3 +94,9 @@ def test_committed_centres_file_loads():
     if real:  # present once someone has imported SIDH data
         assert all(c["source"] == "Skill India Digital Hub" and not c["illustrative"] for c in real)
         assert sum(1 for c in real if c["courses"]) / len(real) > 0.9
+
+
+def test_food_beverage_and_floriculture():
+    assert sidh.map_trade("Food Beverage (NSQF)") == ["fnb_steward"]
+    assert sidh.map_trade("Floriculture & Landscaping (NSQF)") == ["gardener"]
+    assert sidh.map_trade("Early Childhood Educator(NSQF)") == []
