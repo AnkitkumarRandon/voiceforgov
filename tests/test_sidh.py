@@ -125,3 +125,39 @@ def test_lookup_speed_with_many_centres(monkeypatch):
         catalog.find_centres("asst_electrician", "uttar_pradesh", "D3")
     assert (time.perf_counter() - t) / 100 < 0.05
     catalog._centre_index.cache_clear()
+
+
+def test_more_uttar_pradesh_trades():
+    assert sidh.map_trade("Catering & Hospitality Assistant (NSQF)") == ["multi_cuisine_cook", "fnb_steward"]
+    assert sidh.map_trade("Spa Therapy (NSQF)") == ["asst_beauty_therapist"]
+    assert sidh.map_trade("Pump Operator-Cum-Mechanic (NSQF)") == ["micro_irrigation"]
+    assert sidh.map_trade("Spanner work") == []
+
+
+UP_DISTRICTS = ("Agra", "Ambedkar Nagar", "Lucknow", "Varanasi")
+
+
+def test_match_district(monkeypatch):
+    monkeypatch.setattr(catalog, "known_districts", lambda st: UP_DISTRICTS if st == "uttar_pradesh" else ())
+    m = lambda t: catalog.match_district("uttar_pradesh", t)
+    assert m("lucknow") == "Lucknow"
+    assert m("Lucknaw") == "Lucknow"
+    assert m("I live in ambedkar nagar near Akbarpur") == "Ambedkar Nagar"
+    assert m("लखनऊ") is None                      # other script -> left to Gemini
+    assert catalog.match_district("bihar", "Patna") is None  # no real districts known
+
+
+def test_interview_snaps_district_incl_gemini(client, monkeypatch):
+    from app import llm
+    from app.config import settings
+    monkeypatch.setattr(catalog, "known_districts", lambda st: UP_DISTRICTS if st == "uttar_pradesh" else ())
+    monkeypatch.setattr(settings, "llm_enabled", True)
+    monkeypatch.setattr(llm, "extract", lambda *a: {})
+    monkeypatch.setattr(llm, "last_call", lambda: {"model": "gemini-x"})
+    monkeypatch.setattr(llm, "pick_district", lambda said, st, ds: "Lucknow" if said == "लखनऊ" else None)
+    sid = client.post("/api/sessions", json={"lang": "hi"}).json()["session_id"]
+    for a in ["राम", "25", "पुरुष", "उत्तर प्रदेश"]:
+        client.post(f"/api/sessions/{sid}/messages", json={"text": a})
+    r = client.post(f"/api/sessions/{sid}/messages", json={"text": "लखनऊ"}).json()
+    assert r["profile"]["district"] == "Lucknow"
+    assert r["ai"]["fields"]["district"] == "Lucknow"

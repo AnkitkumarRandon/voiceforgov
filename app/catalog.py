@@ -91,6 +91,30 @@ def _centre_index() -> dict[tuple[str, str], list[dict]]:
     return idx
 
 
+@lru_cache
+def known_districts(state: str) -> tuple[str, ...]:
+    """District names (as used by imported real centres) for a state."""
+    return tuple(sorted({c["district"] for c in real_centres() if c["state"] == state and c["district"]}))
+
+
+def match_district(state: str | None, text: str) -> str | None:
+    """Map what the person said ('lucknow', 'Lucknaw', 'I live in Lucknow city') to a known district."""
+    import difflib
+
+    ds = known_districts(state) if state else ()
+    t = re.sub(r"\s+", " ", text or "").strip()
+    if not ds or not t:
+        return None
+    lower = {d.lower(): d for d in ds}
+    if t.lower() in lower:
+        return lower[t.lower()]
+    for d in sorted(ds, key=len, reverse=True):  # longest first: "Ambedkar Nagar" before "Nagar"
+        if re.search(r"(?<![a-z])" + re.escape(d.lower()) + r"(?![a-z])", t.lower()):
+            return d
+    close = difflib.get_close_matches(t.title(), ds, n=1, cutoff=0.8)
+    return close[0] if close else None
+
+
 def find_centres(course_id: str, state: str | None, district: str | None, limit: int = 3) -> list[dict]:
     if state:
         # Never suggest a centre in another state.

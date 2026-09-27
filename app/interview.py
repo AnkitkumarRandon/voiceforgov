@@ -196,6 +196,8 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
         acks = UI["ack"].get(lang) or UI["ack"]["en"]
         lines.append(acks[len(profile) % len(acks)])
 
+    _normalise_district(profile, ai_info)
+
     nxt = _next_slot(profile)
     if nxt:
         session["current_slot"] = nxt
@@ -205,6 +207,24 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
         db.log_message(session_id, "assistant", " ".join(lines))
         return _reply(session, lines, q, understood=True, ai=ai_info)
     return _finalize(session, lines, ai_info)
+
+
+def _normalise_district(profile: dict, ai_info: dict) -> None:
+    """Snap the spoken/typed district to a district with real centres (e.g. 'लखनऊ' -> 'Lucknow')."""
+    said = profile.get("district")
+    if not said or profile.get("_district_checked") == said or not profile.get("state"):
+        return
+    state = profile["state"]
+    d = catalog.match_district(state, said)
+    if d is None and catalog.known_districts(state):
+        d = llm.pick_district(said, catalog.state_label(state, "en"), list(catalog.known_districts(state)))
+        if d:
+            ai_info.setdefault("fields", {})["district"] = d
+            ai_info["called"] = True
+            ai_info["model"] = ai_info.get("model") or (llm.last_call() or {}).get("model")
+    if d:
+        profile["district"] = d
+    profile["_district_checked"] = profile["district"]
 
 
 def _finalize(session: dict, lines: list[str], ai_info: dict | None = None) -> dict:

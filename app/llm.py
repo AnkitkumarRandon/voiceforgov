@@ -247,6 +247,29 @@ def _validate(data: dict) -> dict:
     return out
 
 
+def pick_district(said: str, state_name: str, districts: list[str]) -> str | None:
+    """Which of the known districts did the person mean? Handles other scripts and dialect spellings."""
+    if not settings.llm_enabled or not districts or not said.strip():
+        return None
+    body = {
+        "contents": [{"role": "user", "parts": [{"text":
+            f"A person in {state_name}, India answered 'Which district do you live in?' with: {said}\n"
+            "It may be in Hindi or another Indian script, romanised, misspelt, or name a town/tehsil instead of a district. "
+            "Return the district from the list that they mean, or null if you cannot tell."}]}],
+        "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "maxOutputTokens": 1024,
+                             "responseSchema": {"type": "OBJECT", "properties": {
+                                 "district": {"type": "STRING", "enum": districts, "nullable": True}}}},
+    }
+    try:
+        text = _text(generate(body))
+        d = json.loads(text).get("district") if text else None
+    except (GeminiUnavailable, ValueError, AttributeError):
+        return None
+    info = last_call() or {}
+    log.info("Gemini district [%s]: %r -> %s", info.get("model"), said, d)
+    return d if d in districts else None
+
+
 def counsellor_summary(profile: dict, recs: list[dict], lang: str) -> str | None:
     """A warm 3-4 sentence summary in the user's language, spoken at the end of the interview."""
     if not settings.llm_enabled or not recs:
