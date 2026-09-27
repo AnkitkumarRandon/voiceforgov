@@ -3,7 +3,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import catalog, db, interview, jobs, recommender, speech
+from .. import catalog, db, govdata, interview, jobs, recommender, speech
 from ..config import settings
 from ..i18n import LANGS, SLOTS
 
@@ -124,6 +124,15 @@ def list_jobs(state: str | None = None, course_id: str | None = None, district: 
     if course_id:
         return jobs.find(course_id, state, district, limit=50)
     return jobs.listing(state)
+
+
+@router.get("/stats/placement")
+def placement_stats(state: str | None = None):
+    """PMKVY placement 2017-22 per state (pooled), from data.gov.in."""
+    if state:
+        return govdata.state_placement(state) or {}
+    p = govdata.placement()
+    return {"national": p["national"], "years": p.get("years"), "meta": p["meta"], "states": p["states"]}
 
 
 @router.get("/schemes")

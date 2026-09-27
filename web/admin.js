@@ -31,6 +31,7 @@
         ${kpi(s.beneficiaries, "Beneficiaries profiled")}
         ${kpi(s.sessions.completion_rate + "%", "Interview completion")}
         ${kpi(s.placement_rate + "%", "Placement / self-employment")}
+        ${s.benchmark && s.benchmark.rate ? kpi(Math.round(s.benchmark.rate) + "%", `PMKVY benchmark: ${esc(s.benchmark.name)} ${esc(s.benchmark.years || "")} (data.gov.in)`) : ""}
         ${kpi(s.dropout_rate + "%", "Training dropout")}
         ${kpi("₹" + s.avg_monthly_income_after.toLocaleString("en-IN"), "Avg income after placement")}
         ${kpi(s.with_constraint, "With physical constraints")}

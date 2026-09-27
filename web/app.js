@@ -7,27 +7,27 @@
   if (KIOSK) document.body.classList.add("kiosk");
 
   const L = {
-    en: { jobs: "Jobs near you", ncs: "Search more jobs on National Career Service", phone: "Your mobile number (for reminders and updates)", sample: "sample centre (demo data)", findReal: "Find real centres on Skill India Digital Hub", type: "Type your answer…", done: "Done", listening: "Listening…", interested: "I'm interested", why: "Why this suits you",
+    en: { stat: "PMKVY in your state ({years}): {rate}% of certified trainees got placed (India: {nat}%). Source: data.gov.in", jobs: "Jobs near you", ncs: "Search more jobs on National Career Service", phone: "Your mobile number (for reminders and updates)", sample: "sample centre (demo data)", findReal: "Find real centres on Skill India Digital Hub", type: "Type your answer…", done: "Done", listening: "Listening…", interested: "I'm interested", why: "Why this suits you",
           gaps: "Skills to learn", centres: "Nearest training centres", schemes: "Schemes that can help you", again: "Start again",
           saved: "Registered ✓", days: "days", level: "NSQF level", perMonth: "₹/month", rpl: "RPL eligible", bridge: "Bridge course first",
           foundation: "Also build", noMic: "Voice input is not supported in this browser. Please type or tap an option." },
-    hi: { jobs: "आपके पास की नौकरियाँ", ncs: "नेशनल करियर सर्विस पर और नौकरियाँ खोजें", phone: "आपका मोबाइल नंबर (याद दिलाने और जानकारी के लिए)", sample: "नमूना केंद्र (डेमो डेटा)", findReal: "असली केंद्र स्किल इंडिया डिजिटल हब पर देखें", type: "अपना जवाब लिखें…", done: "हो गया", listening: "सुन रहा हूँ…", interested: "मुझे यह करना है", why: "यह आपके लिए क्यों सही है",
+    hi: { stat: "आपके राज्य में पीएमकेवीवाई ({years}): प्रमाणित प्रशिक्षुओं में से {rate}% को रोज़गार मिला (भारत: {nat}%)। स्रोत: data.gov.in", jobs: "आपके पास की नौकरियाँ", ncs: "नेशनल करियर सर्विस पर और नौकरियाँ खोजें", phone: "आपका मोबाइल नंबर (याद दिलाने और जानकारी के लिए)", sample: "नमूना केंद्र (डेमो डेटा)", findReal: "असली केंद्र स्किल इंडिया डिजिटल हब पर देखें", type: "अपना जवाब लिखें…", done: "हो गया", listening: "सुन रहा हूँ…", interested: "मुझे यह करना है", why: "यह आपके लिए क्यों सही है",
           gaps: "सीखने वाले हुनर", centres: "नज़दीकी प्रशिक्षण केंद्र", schemes: "आपके काम की योजनाएँ", again: "फिर से शुरू करें",
           saved: "दर्ज हो गया ✓", days: "दिन", level: "एनएसक्यूएफ स्तर", perMonth: "₹/महीना", rpl: "आरपीएल योग्य", bridge: "पहले ब्रिज कोर्स",
           foundation: "साथ में सीखें", noMic: "इस ब्राउज़र में बोलकर जवाब नहीं दे सकते। कृपया लिखें या विकल्प चुनें।" },
-    mr: { jobs: "तुमच्या जवळच्या नोकऱ्या", ncs: "नॅशनल करिअर सर्व्हिसवर आणखी नोकऱ्या शोधा", phone: "तुमचा मोबाईल नंबर (आठवण आणि माहितीसाठी)", sample: "नमुना केंद्र (डेमो डेटा)", findReal: "खरी केंद्रे स्किल इंडिया डिजिटल हबवर पाहा", type: "तुमचं उत्तर लिहा…", done: "झालं", listening: "ऐकत आहे…", interested: "मला हे करायचं आहे", why: "हे तुमच्यासाठी का योग्य आहे",
+    mr: { stat: "तुमच्या राज्यात पीएमकेव्हीवाय ({years}): प्रमाणित प्रशिक्षणार्थींपैकी {rate}% ना रोजगार मिळाला (भारत: {nat}%). स्रोत: data.gov.in", jobs: "तुमच्या जवळच्या नोकऱ्या", ncs: "नॅशनल करिअर सर्व्हिसवर आणखी नोकऱ्या शोधा", phone: "तुमचा मोबाईल नंबर (आठवण आणि माहितीसाठी)", sample: "नमुना केंद्र (डेमो डेटा)", findReal: "खरी केंद्रे स्किल इंडिया डिजिटल हबवर पाहा", type: "तुमचं उत्तर लिहा…", done: "झालं", listening: "ऐकत आहे…", interested: "मला हे करायचं आहे", why: "हे तुमच्यासाठी का योग्य आहे",
           gaps: "शिकायची कौशल्ये", centres: "जवळची प्रशिक्षण केंद्रे", schemes: "उपयुक्त योजना", again: "पुन्हा सुरू करा",
           saved: "नोंदवलं ✓", days: "दिवस", level: "एनएसक्यूएफ स्तर", perMonth: "₹/महिना", rpl: "आरपीएल पात्र", bridge: "आधी ब्रिज कोर्स",
           foundation: "सोबत शिका", noMic: "या ब्राउझरमध्ये बोलून उत्तर देता येत नाही. कृपया लिहा किंवा पर्याय निवडा." },
-    bn: { jobs: "আপনার কাছের চাকরি", ncs: "ন্যাশনাল কেরিয়ার সার্ভিসে আরও চাকরি খুঁজুন", phone: "আপনার মোবাইল নম্বর (মনে করিয়ে দেওয়া ও তথ্যের জন্য)", sample: "নমুনা কেন্দ্র (ডেমো ডেটা)", findReal: "আসল কেন্দ্র স্কিল ইন্ডিয়া ডিজিটাল হাবে দেখুন", type: "আপনার উত্তর লিখুন…", done: "হয়ে গেছে", listening: "শুনছি…", interested: "আমি আগ্রহী", why: "এটি কেন আপনার জন্য উপযুক্ত",
+    bn: { stat: "আপনার রাজ্যে পিএমকেভিওয়াই ({years}): সার্টিফিকেটপ্রাপ্তদের {rate}% কাজ পেয়েছেন (ভারত: {nat}%)। উৎস: data.gov.in", jobs: "আপনার কাছের চাকরি", ncs: "ন্যাশনাল কেরিয়ার সার্ভিসে আরও চাকরি খুঁজুন", phone: "আপনার মোবাইল নম্বর (মনে করিয়ে দেওয়া ও তথ্যের জন্য)", sample: "নমুনা কেন্দ্র (ডেমো ডেটা)", findReal: "আসল কেন্দ্র স্কিল ইন্ডিয়া ডিজিটাল হাবে দেখুন", type: "আপনার উত্তর লিখুন…", done: "হয়ে গেছে", listening: "শুনছি…", interested: "আমি আগ্রহী", why: "এটি কেন আপনার জন্য উপযুক্ত",
           gaps: "যে দক্ষতা শিখতে হবে", centres: "কাছের প্রশিক্ষণ কেন্দ্র", schemes: "সহায়ক প্রকল্প", again: "আবার শুরু করুন",
           saved: "নথিভুক্ত ✓", days: "দিন", level: "এনএসকিউএফ স্তর", perMonth: "₹/মাস", rpl: "আরপিএল যোগ্য", bridge: "আগে ব্রিজ কোর্স",
           foundation: "সাথে শিখুন", noMic: "এই ব্রাউজারে বলে উত্তর দেওয়া যাবে না। অনুগ্রহ করে লিখুন বা বিকল্প বেছে নিন।" },
-    ta: { jobs: "உங்கள் அருகிலுள்ள வேலைகள்", ncs: "நேஷனல் கேரியர் சர்வீஸில் மேலும் வேலைகளைத் தேடுங்கள்", phone: "உங்கள் மொபைல் எண் (நினைவூட்டல்கள் மற்றும் தகவல்களுக்கு)", sample: "மாதிரி மையம் (டெமோ தரவு)", findReal: "உண்மையான மையங்களை ஸ்கில் இந்தியா டிஜிட்டல் ஹப்பில் பார்க்கவும்", type: "உங்கள் பதிலைத் தட்டச்சு செய்யவும்…", done: "முடிந்தது", listening: "கேட்கிறேன்…", interested: "எனக்கு விருப்பம்", why: "இது ஏன் உங்களுக்குப் பொருந்தும்",
+    ta: { stat: "உங்கள் மாநிலத்தில் பிஎம்கேவிஒய் ({years}): சான்றிதழ் பெற்றவர்களில் {rate}% பேருக்கு வேலை கிடைத்தது (இந்தியா: {nat}%). ஆதாரம்: data.gov.in", jobs: "உங்கள் அருகிலுள்ள வேலைகள்", ncs: "நேஷனல் கேரியர் சர்வீஸில் மேலும் வேலைகளைத் தேடுங்கள்", phone: "உங்கள் மொபைல் எண் (நினைவூட்டல்கள் மற்றும் தகவல்களுக்கு)", sample: "மாதிரி மையம் (டெமோ தரவு)", findReal: "உண்மையான மையங்களை ஸ்கில் இந்தியா டிஜிட்டல் ஹப்பில் பார்க்கவும்", type: "உங்கள் பதிலைத் தட்டச்சு செய்யவும்…", done: "முடிந்தது", listening: "கேட்கிறேன்…", interested: "எனக்கு விருப்பம்", why: "இது ஏன் உங்களுக்குப் பொருந்தும்",
           gaps: "கற்க வேண்டிய திறன்கள்", centres: "அருகிலுள்ள பயிற்சி மையங்கள்", schemes: "உதவும் திட்டங்கள்", again: "மீண்டும் தொடங்கு",
           saved: "பதிவு செய்யப்பட்டது ✓", days: "நாட்கள்", level: "என்எஸ்க்யூஎஃப் நிலை", perMonth: "₹/மாதம்", rpl: "ஆர்பிஎல் தகுதி", bridge: "முதலில் இணைப்புப் பயிற்சி",
           foundation: "கூடவே கற்கவும்", noMic: "இந்த உலாவியில் குரல் உள்ளீடு இல்லை. தட்டச்சு செய்யவும் அல்லது ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்." },
-    te: { jobs: "మీ దగ్గరి ఉద్యోగాలు", ncs: "నేషనల్ కెరీర్ సర్వీస్‌లో మరిన్ని ఉద్యోగాలు వెతకండి", phone: "మీ మొబైల్ నంబర్ (గుర్తుచేయడానికి మరియు సమాచారం కోసం)", sample: "నమూనా కేంద్రం (డెమో డేటా)", findReal: "నిజమైన కేంద్రాలను స్కిల్ ఇండియా డిజిటల్ హబ్‌లో చూడండి", type: "మీ సమాధానం టైప్ చేయండి…", done: "అయిపోయింది", listening: "వింటున్నాను…", interested: "నాకు ఆసక్తి ఉంది", why: "ఇది మీకు ఎందుకు సరిపోతుంది",
+    te: { stat: "మీ రాష్ట్రంలో పీఎంకేవీవై ({years}): సర్టిఫికేట్ పొందినవారిలో {rate}% మందికి ఉపాధి లభించింది (భారత్: {nat}%). మూలం: data.gov.in", jobs: "మీ దగ్గరి ఉద్యోగాలు", ncs: "నేషనల్ కెరీర్ సర్వీస్‌లో మరిన్ని ఉద్యోగాలు వెతకండి", phone: "మీ మొబైల్ నంబర్ (గుర్తుచేయడానికి మరియు సమాచారం కోసం)", sample: "నమూనా కేంద్రం (డెమో డేటా)", findReal: "నిజమైన కేంద్రాలను స్కిల్ ఇండియా డిజిటల్ హబ్‌లో చూడండి", type: "మీ సమాధానం టైప్ చేయండి…", done: "అయిపోయింది", listening: "వింటున్నాను…", interested: "నాకు ఆసక్తి ఉంది", why: "ఇది మీకు ఎందుకు సరిపోతుంది",
           gaps: "నేర్చుకోవాల్సిన నైపుణ్యాలు", centres: "దగ్గరి శిక్షణ కేంద్రాలు", schemes: "సహాయపడే పథకాలు", again: "మళ్ళీ ప్రారంభించండి",
           saved: "నమోదైంది ✓", days: "రోజులు", level: "ఎన్ఎస్‌క్యూఎఫ్ స్థాయి", perMonth: "₹/నెల", rpl: "ఆర్‌పీఎల్ అర్హత", bridge: "ముందుగా బ్రిడ్జ్ కోర్సు",
           foundation: "దీనితో పాటు నేర్చుకోండి", noMic: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ లేదు. దయచేసి టైప్ చేయండి లేదా ఎంపికను నొక్కండి." },
@@ -181,6 +181,14 @@
       <input id="phoneInput" type="tel" inputmode="tel" maxlength="14" placeholder="98XXXXXXXX"
              style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:6px">`;
     box.appendChild(ph);
+    if (res.state_stats) {
+      const st = res.state_stats;
+      const p = document.createElement("p");
+      p.className = "meta";
+      p.innerHTML = `📊 <a href="${esc(st.url || "https://data.gov.in")}" target="_blank" rel="noopener">${esc(tr("stat")
+        .replace("{years}", st.years).replace("{rate}", Math.round(st.rate)).replace("{nat}", Math.round(st.national)))}</a>`;
+      box.appendChild(p);
+    }
     (res.recommendations || []).forEach((r, i) => {
       const c = document.createElement("div");
       c.className = "card";

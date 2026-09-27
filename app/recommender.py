@@ -5,7 +5,7 @@ Score (0-100) = interest fit (35) + family/traditional occupation fit (15) + reg
 Hard filters: minimum age, physical constraints. Education below the course minimum is kept only
 with a "bridge course" flag and a penalty, so low-literacy users still see a pathway.
 """
-from . import catalog
+from . import catalog, govdata
 from .catalog import EDU_RANK
 from .i18n import REASONS, option_label, t
 
@@ -50,7 +50,7 @@ ASSET_FIT = {
                    "craft_baker", "csc_vle", "two_wheeler_mechanic", "pickle_maker"},
     "smartphone": {"csc_vle", "business_correspondent", "delivery_associate"},
 }
-W_ASSET, W_LOCAL = 8, 6
+W_ASSET, W_LOCAL, W_STATE_PLACEMENT = 8, 6, 6
 
 
 def local_demand(profile: dict) -> list[str]:
@@ -153,6 +153,20 @@ def score_course(course: dict, profile: dict) -> dict:
         breakdown["level"] = W_LEVEL * max(0.0, 1 - 0.3 * abs(course["nsqf_level"] - ideal))
         if breakdown["level"] >= W_LEVEL * 0.7:
             reasons.append(t(REASONS, "level", lang))
+
+    # Real outcomes: PMKVY placement rate in the person's state (data.gov.in, 2017-22).
+    sp = govdata.state_placement(profile.get("state"))
+    breakdown["state_placement"] = 0.0
+    if sp and sp["national"]:
+        rel = sp["rate"] / sp["national"]  # >1 = better than the national average
+        if mode in ("wage", "both") and pref != "self":
+            breakdown["state_placement"] = round(W_STATE_PLACEMENT * min(1.0, max(0.0, rel - 0.6) / 0.6), 1)
+            if rel >= 1.0:
+                reasons.append(t(REASONS, "statejobs", lang, rate=round(sp["rate"])))
+        elif mode == "self" and rel < 0.85:
+            # Where few trainees find jobs, self-employment deserves more weight.
+            breakdown["state_placement"] = round(W_STATE_PLACEMENT * min(1.0, (0.85 - rel) / 0.25), 1)
+            reasons.append(t(REASONS, "selfopt", lang, rate=round(sp["rate"])))
 
     # Assets the family already has (land, livestock, sewing machine, shop space...)
     assets = [a for a in profile.get("assets") or [] if course["id"] in ASSET_FIT.get(a, set())]

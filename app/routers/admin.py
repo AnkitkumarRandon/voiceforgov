@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import catalog, db, followups, jobs
+from .. import catalog, db, followups, govdata, jobs
 from ..config import settings
 
 PLACED = ("placed", "self_employed")
@@ -70,6 +70,9 @@ def stats(state: str | None = None):
         "avg_monthly_income_after": round(sum(incomes) / len(incomes)) if incomes else 0,
         "followups": followups.counts(),
         "open_jobs": len(jobs.listing(state)),
+        "benchmark": govdata.state_placement(state) if state else
+                     {"rate": govdata.placement()["national"], "name": "India", "source": "data.gov.in",
+                      "years": govdata.placement().get("years")},
     }
 
 

@@ -109,6 +109,13 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 * **Local economic realities:** The interview also asks about family assets (land, livestock, sewing machine, tools, shop space, smartphone, bank account). It asks about start-up money only if the person is open to their own business, and asks what work is in demand nearby. Recommendations use these: owned assets give a head start, low capital points to PM-AJAY GIA / NSFDC / MUDRA support, local demand adds a boost, and a missing bank account adds a Jan Dhan step.
 * **Follow-ups (dropout and placement):** Choosing a course queues a confirmation plus check-ins at 7, 30 and 90 days in the user's language. They are sent free from a coordinator's own phone via one-tap WhatsApp/SMS links in **Admin → Follow-ups**, or automatically through Twilio if `TWILIO_FROM` is set. Replies of 1–4 on WhatsApp/SMS, or answers recorded after a phone call, update the enrolment (enrolled / in training / dropped / placed / self-employed) and flag people who need help.
 
+## Government outcome data (data.gov.in)
+`app/data/govdata/pmkvy_state_placement_2017_22.json` holds **State/UTs-wise PMKVY placement (PMKVY 2.0 & 3.0), 2017-18 to 2021-22** from data.gov.in.
+Yearly "Placement %" can exceed 100% (people placed in one year were certified in an earlier one), so Saathi uses a **pooled 5-year rate** per state: total placed ÷ total certified, over years where both are reported.
+* **Recommendations:** in states placing more trainees than the national average (52.2%), salaried-job courses get a boost with the reason *"In your state, X% of PMKVY-trained people got placed"*. Where placement is well below average, self-employment courses get more weight instead.
+* **Results screen:** shows the state's rate against the national rate, linked to the source.
+* **Admin overview:** shows the state or national PMKVY benchmark next to the programme's own placement rate.
+
 ## Local job openings
 Coordinators, SC corporations and partner employers post real openings in **Admin → Jobs** (title, employer, district, qualifying NSQF courses, pay, openings, contact, expiry).
 Beneficiaries see **"Jobs near you"** under matching recommendations, in the same state with their district first. Follow-ups flag how many openings match people who are looking for work.
