@@ -31,6 +31,8 @@ for key in settings.gemini_keys:
     usable = [m for m in settings.gemini_models if m in names]
     t = httpx.post(f"{API_ROOT}/models/{(usable or settings.gemini_models)[0]}:generateContent", headers=h, timeout=30,
                    json={"contents": [{"parts": [{"text": "Reply with OK"}]}]})
-    state = {200: "OK", 429: "RATE-LIMITED right now"}.get(t.status_code, f"HTTP {t.status_code}")
+    state = {200: "OK", 429: "RATE-LIMITED right now (other models may still work)",
+             503: "Google overloaded (temporary, not your key) - app will use another key/model"}.get(
+        t.status_code, f"HTTP {t.status_code}")
     print(f"{mask(key)}  valid | test call: {state} | configured models available: {usable or 'NONE'}")
     print(f"           flash models this key can use: {', '.join(flash[:12])}")

@@ -43,7 +43,7 @@ and to plan training batches.
 
 * `app/interview.py` is a channel-agnostic slot-filling conversation engine with empathetic acknowledgements, retries, skips and restart.
 * `app/nlu.py` handles offline multilingual understanding: an option lexicon in 6 scripts plus romanised Hindi, number words, native digits, and "volunteered fact" extraction.
-* `app/llm.py` is the optional **Gemini** layer. It extracts structured facts (JSON-schema output) from free, dialect-heavy speech and writes a short spoken counsellor summary in the user's language. It **rotates across multiple API keys**: when a key hits its rate/quota limit (HTTP 429) it cools down for Google's suggested delay (about 1 hour for daily quotas) and the next key is used. Invalid keys are disabled, and an unknown model name falls back to the next model. If every key is exhausted, the built-in rules take over.
+* `app/llm.py` is the optional **Gemini** layer. It extracts structured facts (JSON-schema output) from free, dialect-heavy speech and writes a short spoken counsellor summary in the user's language. It **rotates across multiple API keys**: when a key hits its rate/quota limit (HTTP 429) it cools down for Google's suggested delay (about 1 hour for daily quotas) and the next key is used. Invalid keys are disabled, and when every key is limited or overloaded on a model, or the model name is unknown, the next model is tried. Cooldowns are tracked per key and model, since Gemini quotas are per model. If every key is exhausted, the built-in rules take over.
 * `app/recommender.py` is the explainable scorer:
   `interest 35 + family/traditional occupation 15 + regional demand 20 + self/wage fit 10 + mobility 10 + education/NSQF-level fit 10`.
   Physical constraints and minimum age are hard filters. Education below the minimum is kept but flagged "bridge course". Results are capped at 2 per sector for diversity.
@@ -84,7 +84,7 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 | `ADMIN_TOKEN` | Admin dashboard/API token (**change it**) |
 | `DB_PATH` | SQLite file |
 | `GEMINI_API_KEYS` | Optional: one or more Gemini keys, comma-separated (or `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, …). Keys rotate automatically when a limit is hit |
-| `GEMINI_MODELS` | Models tried in order (default `gemini-flash-latest,gemini-2.5-flash`) |
+| `GEMINI_MODELS` | Models tried in order (default `gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash`; quotas are per model, so the next model is used when every key is limited or overloaded on one) |
 | `SARVAM_API_KEY` | Optional: server speech-to-text for WhatsApp voice notes |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media |
 | `PUBLIC_BASE_URL` | Absolute callback URLs for IVR |

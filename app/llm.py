@@ -25,26 +25,27 @@ DAILY_QUOTA_COOLDOWN = 3600    # re-check hourly once a per-day quota is exhaust
 
 
 class KeyPool:
-    """Thread-safe round-robin pool of API keys with per-key cooldown."""
+    """Thread-safe round-robin pool of API keys. Cooldowns are tracked per (key, model), because
+    Gemini rate limits are per model: a key limited on one model can still serve another."""
 
     def __init__(self, keys: list[str]):
         self._lock = threading.Lock()
         self.keys = list(dict.fromkeys(k.strip() for k in keys if k.strip()))
         self._next = 0
-        self._cool_until: dict[str, float] = {}
+        self._cool_until: dict[tuple[str, str], float] = {}
         self._disabled: set[str] = set()
         self.stats = {k: {"ok": 0, "limited": 0, "errors": 0} for k in self.keys}
 
     def __len__(self):
         return len(self.keys)
 
-    def candidates(self) -> list[str]:
-        """Usable keys in rotation order, starting after the last one used."""
+    def candidates(self, model: str) -> list[str]:
+        """Usable keys for this model in rotation order, starting after the last one used."""
         now = time.time()
         with self._lock:
             n = len(self.keys)
             order = [self.keys[(self._next + i) % n] for i in range(n)] if n else []
-            ready = [k for k in order if k not in self._disabled and self._cool_until.get(k, 0) <= now]
+            ready = [k for k in order if k not in self._disabled and self._cool_until.get((k, model), 0) <= now]
             if ready:
                 self._next = (self.keys.index(ready[0]) + 1) % n
             return ready
@@ -53,11 +54,11 @@ class KeyPool:
         with self._lock:
             self.stats[key]["ok"] += 1
 
-    def mark_limited(self, key: str, seconds: float):
+    def mark_limited(self, key: str, model: str, seconds: float):
         with self._lock:
-            self._cool_until[key] = time.time() + seconds
+            self._cool_until[(key, model)] = time.time() + seconds
             self.stats[key]["limited"] += 1
-        log.warning("Gemini key %s hit its limit; cooling down %ds, switching key", mask(key), seconds)
+        log.warning("Gemini key %s hit its limit on %s; cooling down %ds, switching key", mask(key), model, seconds)
 
     def mark_error(self, key: str, disable: bool = False):
         with self._lock:
@@ -70,13 +71,17 @@ class KeyPool:
     def status(self) -> list[dict]:
         now = time.time()
         with self._lock:
-            return [{
-                "key": mask(k),
-                "state": "disabled" if k in self._disabled else
-                         ("cooling_down" if self._cool_until.get(k, 0) > now else "ready"),
-                "retry_in_s": max(0, round(self._cool_until.get(k, 0) - now)),
-                **self.stats[k],
-            } for k in self.keys]
+            out = []
+            for k in self.keys:
+                cooling = {m: round(t - now) for (kk, m), t in self._cool_until.items() if kk == k and t > now}
+                out.append({
+                    "key": mask(k),
+                    "state": "disabled" if k in self._disabled else ("cooling_down" if cooling else "ready"),
+                    "cooling_models": cooling,
+                    "retry_in_s": max(cooling.values(), default=0),
+                    **self.stats[k],
+                })
+            return out
 
 
 def mask(key: str) -> str:
@@ -109,15 +114,15 @@ def _retry_seconds(resp: httpx.Response) -> float:
 
 
 def generate(body: dict, timeout: float = 20.0) -> dict:
-    """POST generateContent, rotating across keys and models. Raises GeminiUnavailable."""
+    """POST generateContent, rotating across keys, then models. Raises GeminiUnavailable.
+
+    For each model in GEMINI_MODELS: try every ready key; 429 cools that key for that model,
+    5xx/overload moves to the next key, 401/403/invalid disables the key, 404 skips the model.
+    If no key succeeds on a model, the next model is tried (it has separate quota)."""
     if not settings.llm_enabled:
         raise GeminiUnavailable("no Gemini keys configured")
     for model in settings.gemini_models:
-        keys = pool.candidates()
-        if not keys:
-            raise GeminiUnavailable("all Gemini keys are cooling down or disabled")
-        model_missing = False
-        for key in keys:
+        for key in pool.candidates(model):
             try:
                 r = httpx.post(f"{API_ROOT}/models/{model}:generateContent", json=body, timeout=timeout,
                                headers={"x-goog-api-key": key, "Content-Type": "application/json"})
@@ -129,20 +134,17 @@ def generate(body: dict, timeout: float = 20.0) -> dict:
                 pool.mark_ok(key)
                 return r.json()
             if r.status_code == 429:
-                pool.mark_limited(key, _retry_seconds(r))
+                pool.mark_limited(key, model, _retry_seconds(r))
                 continue
             if r.status_code == 404:
                 log.warning("Gemini model %s not found; trying next model", model)
-                model_missing = True
                 break
             if r.status_code in (401, 403) or (r.status_code == 400 and "API_KEY" in r.text):
                 pool.mark_error(key, disable=True)
                 continue
-            # 5xx / overloaded: try the next key
-            log.warning("Gemini HTTP %s with key %s", r.status_code, mask(key))
+            # 500/503 overloaded: try the next key (and then the next model)
+            log.warning("Gemini HTTP %s on %s with key %s", r.status_code, model, mask(key))
             pool.mark_error(key)
-        if not model_missing:
-            break
     raise GeminiUnavailable("no Gemini key/model succeeded")
 
 

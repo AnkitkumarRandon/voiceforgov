@@ -40,7 +40,7 @@ def test_switches_key_when_limit_hit(gemini):
     assert llm.extract("mitti ke bartan", "family_occupation", "hi") == {"family_occupation": "pottery"}
     assert [k for _, k in calls] == ["key-AAAA-1111", "key-BBBB-2222"]
     states = {s["key"]: s for s in pool.status()}
-    assert states["key-…1111"]["state"] == "cooling_down" and 0 < states["key-…1111"]["retry_in_s"] <= 7
+    assert states["key-…1111"]["state"] == "cooling_down" and 0 < states["key-…1111"]["cooling_models"]["m1"] <= 7
     # The limited key is skipped on the next call; rotation continues with the others.
     calls.clear()
     llm.extract("mitti", "family_occupation", "hi")
@@ -59,7 +59,7 @@ def test_invalid_key_disabled_and_all_limited_falls_back(gemini):
     pool, calls, install = gemini
     install(lambda url, key: httpx.Response(400, json={"error": {"message": "API key not valid", "status": "INVALID_ARGUMENT",
                                                                   "details": [{"reason": "API_KEY_INVALID"}]}})
-            if key == "key-AAAA-1111" else limited("30s"))
+            if key == "key-AAAA-1111" else limited("30s"))  # limited on every model
     assert llm.extract("x", "age", "en") == {}          # rule-based fallback, no crash
     states = [s["state"] for s in pool.status()]
     assert states == ["disabled", "cooling_down", "cooling_down"]
@@ -98,3 +98,22 @@ def test_keys_from_env(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY_1", "d4")
     monkeypatch.setenv("GEMINI_API_KEY", "a1")
     assert gemini_keys_from_env() == ["a1", "b2", "c3", "d4", "e5"]
+
+
+def test_limited_on_one_model_uses_next_model(gemini):
+    """Quota is per model: when every key is limited on m1, the same keys are used on m2."""
+    pool, calls, install = gemini
+    install(lambda url, key: limited("20s") if "/models/m1:" in url else ok_response({"age": 41}))
+    assert llm.extract("41", "age", "en") == {"age": 41}
+    assert [m for m, _ in calls] == ["m1", "m1", "m1", "m2"]
+    calls.clear()
+    llm.extract("41", "age", "en")
+    assert [m for m, _ in calls] == ["m2"]  # m1 is cooling for all keys, skipped without a request
+
+
+def test_overloaded_503_moves_to_next_key(gemini):
+    pool, calls, install = gemini
+    install(lambda url, key: httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
+            if key == "key-AAAA-1111" else ok_response({"age": 33}))
+    assert llm.extract("33", "age", "en") == {"age": 33}
+    assert pool.status()[0]["state"] == "ready"  # overload is transient, key not paused

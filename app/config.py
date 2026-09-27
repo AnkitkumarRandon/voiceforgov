@@ -37,7 +37,7 @@ class Settings:
         self.db_path = os.getenv("DB_PATH", str(BASE_DIR.parent / "aajeevika.db"))
         self.admin_token = os.getenv("ADMIN_TOKEN", "change-me")
         self.gemini_keys = gemini_keys_from_env()
-        self.gemini_models = _split(os.getenv("GEMINI_MODELS", "gemini-flash-latest,gemini-2.5-flash"))
+        self.gemini_models = _split(os.getenv("GEMINI_MODELS", "gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash"))
         self.llm_enabled = bool(self.gemini_keys) and os.getenv("LLM_DISABLED", "") != "1"
         self.sarvam_api_key = os.getenv("SARVAM_API_KEY", "")
         self.twilio_sid = os.getenv("TWILIO_ACCOUNT_SID", "")
