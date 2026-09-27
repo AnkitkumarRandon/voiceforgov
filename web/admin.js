@@ -227,7 +227,13 @@
   }
 
   const VIEWS = { jobs: jobsView, followups: () => followupsView(), overview, beneficiaries, enrollments, plan, partners };
-  const render = () => VIEWS[tab]().catch((e) => { $("view").innerHTML = `<p class="meta">Error: ${esc(e.message)}</p>`; });
+  const render = () => {
+    const show = (e) => { $("view").innerHTML = `<p class="meta">Could not load this tab: ${esc(e.message)}. Try a hard refresh (Cmd/Ctrl+Shift+R).</p>`; };
+    try {
+      if (!VIEWS[tab]) throw new Error(`unknown tab "${tab}"`);
+      VIEWS[tab]().catch(show);
+    } catch (e) { show(e); }
+  };
 
   async function enter() {
     try {

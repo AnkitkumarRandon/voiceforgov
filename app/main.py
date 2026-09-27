@@ -30,6 +30,17 @@ app = FastAPI(
                 "for SC communities under the GIA component of PM-AJAY.",
     version="1.0.0",
 )
+
+
+@app.middleware("http")
+async def no_stale_frontend(request, call_next):
+    """Make browsers re-check the app's HTML/JS/CSS so updates show up without a hard refresh."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api") and request.url.path.endswith((".js", ".css", ".html", "/", "/admin")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 app.include_router(public.router)
 app.include_router(channels.router)
 app.include_router(admin.router)
