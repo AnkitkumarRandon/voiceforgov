@@ -104,6 +104,11 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 | GET | `/api/courses`, `/api/centres`, `/api/schemes`, `/api/states` | reference data |
 | GET | `/api/admin/stats`, `/beneficiaries`, `/enrollments`, `/perspective-plan`, `/partners`, `/export/beneficiaries.csv` | admin (header `X-Admin-Token`) |
 
+## Empathetic replies, local economy, follow-ups
+* **Empathetic replies:** When Gemini is on, the same call that understands each spoken or typed answer also writes one short, warm reply in the user's language, reacting to what they actually said. The fixed phrases remain as a fallback, and tapped options use them directly.
+* **Local economic realities:** The interview also asks about family assets (land, livestock, sewing machine, tools, shop space, smartphone, bank account). It asks about start-up money only if the person is open to their own business, and asks what work is in demand nearby. Recommendations use these: owned assets give a head start, low capital points to PM-AJAY GIA / NSFDC / MUDRA support, local demand adds a boost, and a missing bank account adds a Jan Dhan step.
+* **Follow-ups (dropout and placement):** Choosing a course queues a confirmation plus check-ins at 7, 30 and 90 days in the user's language. They are sent free from a coordinator's own phone via one-tap WhatsApp/SMS links in **Admin → Follow-ups**, or automatically through Twilio if `TWILIO_FROM` is set. Replies of 1–4 on WhatsApp/SMS, or answers recorded after a phone call, update the enrolment (enrolled / in training / dropped / placed / self-employed) and flag people who need help.
+
 ## Real training centres (Skill India Digital Hub)
 ```bash
 python scripts/import_sidh_centres.py --fetch --states RAJASTHAN "UTTAR PRADESH" --max-pages 5

@@ -39,6 +39,7 @@ class ProfileReq(BaseModel):
 
 class InterestReq(BaseModel):
     index: int = Field(ge=1)
+    phone: str | None = Field(default=None, max_length=20)
 
 
 @router.get("/meta")
@@ -78,7 +79,7 @@ def register_interest(sid: str, req: InterestReq):
     s = db.get_session(sid)
     if not s or s["status"] != "completed":
         raise HTTPException(400, "interview not completed")
-    r = interview.register_interest(s, req.index)
+    r = interview.register_interest(s, req.index, req.phone)
     if not r:
         raise HTTPException(400, "invalid course index")
     return {"ok": True, "course_id": r["course_id"], "title": r["title"]}

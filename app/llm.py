@@ -174,8 +174,13 @@ def extraction_schema() -> dict:
         "state": _enum(catalog.states().keys()),
         "district": {"type": "STRING", "nullable": True},
         "interests": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(OPTIONS["interests"])}},
+        "assets": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(OPTIONS["assets"])}},
+        "local_market": {"type": "STRING", "nullable": True},
+        "local_demand": {"type": "ARRAY", "items": {"type": "STRING", "enum": list(OPTIONS["interests"])}},
+        "ack": {"type": "STRING", "nullable": True},
     }
-    for slot in ("gender", "education", "family_occupation", "current_work", "mobility", "constraint", "work_pref"):
+    for slot in ("gender", "education", "family_occupation", "current_work", "mobility", "constraint", "work_pref",
+                 "investment"):
         props[slot] = _enum(OPTIONS[slot].keys())
     return {"type": "OBJECT", "properties": props}
 
@@ -191,7 +196,15 @@ SYSTEM = (
     "primary=up to class 5, middle=up to class 8, secondary=class 10, higher_secondary=class 12. "
     "family_occupation is the family's traditional work; current_work is what the person does now. "
     "constraint is a physical or health limitation (standing covers standing long or lifting). "
-    "mobility is how far they can travel for work."
+    "mobility is how far they can travel for work. assets are things the family owns; investment is the money "
+    "they could arrange to start their own work (small = up to Rs 10,000, medium = Rs 10,000-50,000, "
+    "large = more than Rs 50,000). local_market is a short summary of work or businesses in demand near them, "
+    "and local_demand maps that onto the interest categories.\n"
+    "Also write 'ack': ONE short, warm sentence (max 20 words) in the selected language, replying to what the "
+    "person actually said, the way a kind local field worker would - e.g. appreciate a family craft, acknowledge "
+    "a difficulty, or encourage an ambition. Use simple everyday words. Do not ask a question, do not repeat "
+    "their words back mechanically, and never promise jobs, money or admission. If the answer is unclear, "
+    "set ack to null."
 )
 
 
@@ -226,14 +239,22 @@ def extract(utterance: str, current_slot: str | None, lang: str) -> dict:
 
 def _validate(data: dict) -> dict:
     out = {}
+    ack = (data or {}).get("ack")
+    if isinstance(ack, str) and 0 < len(ack.strip()) <= 200 and "?" not in ack:
+        out["_ack"] = ack.strip()
+    demand = (data or {}).get("local_demand")
+    if isinstance(demand, list):
+        vals = [i for i in demand if i in OPTIONS["interests"]]
+        if vals:
+            out["local_demand"] = vals
     for k, v in (data or {}).items():
         if k not in SLOT_KEYS or v in (None, "", []):
             continue
         if k == "age":
             if isinstance(v, int) and 14 <= v <= 70:
                 out[k] = v
-        elif k == "interests":
-            vals = [i for i in v if i in OPTIONS["interests"]] if isinstance(v, list) else []
+        elif k in ("interests", "assets"):
+            vals = [i for i in v if i in OPTIONS[k]] if isinstance(v, list) else []
             if vals:
                 out[k] = vals
         elif k == "state":
@@ -243,7 +264,7 @@ def _validate(data: dict) -> dict:
             if v in OPTIONS[k]:
                 out[k] = v
         elif isinstance(v, str):
-            out[k] = v.strip()[:60]
+            out[k] = v.strip()[:200 if k == "local_market" else 60]
     return out
 
 

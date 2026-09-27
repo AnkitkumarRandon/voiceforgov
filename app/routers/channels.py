@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, interview, speech
+from .. import db, followups, interview, speech
 from ..config import settings
 from ..i18n import LANGS, UI, t
 
@@ -120,6 +120,11 @@ def render_text(reply: dict) -> str:
 
 def _converse(channel: str, sender: str, text: str) -> dict:
     session = db.find_active_session(channel, sender)
+    # A "1".."4" reply to a follow-up check-in updates the enrolment - unless an interview is in progress.
+    if not session or session["status"] != "active":
+        answer = followups.handle_incoming(sender, text)
+        if answer:
+            return {"messages": [answer], "question": None, "lang": "hi", "session_id": None, "done": True}
     if not session:
         return interview.start(channel, None, sender, sender)
     return interview.handle(session["id"], text)

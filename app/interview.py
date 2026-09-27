@@ -8,7 +8,7 @@ The same engine powers the web/kiosk app, WhatsApp and IVR. Each turn:
 """
 import re
 
-from . import catalog, db, llm, nlu, recommender
+from . import catalog, db, followups, llm, nlu, recommender
 from .i18n import DEFAULT_LANG, LANGS, OPTIONS, QUESTIONS, SLOTS, UI, option_label, t
 
 SLOT_SPEC = {s["key"]: s for s in SLOTS}
@@ -34,8 +34,12 @@ def question_payload(slot: str, lang: str) -> dict:
 def _next_slot(profile: dict) -> str | None:
     skipped = set(profile.get("_skipped", []))
     for s in SLOTS:
-        if s["key"] not in profile and s["key"] not in skipped:
-            return s["key"]
+        if s["key"] in profile or s["key"] in skipped:
+            continue
+        # e.g. don't ask about start-up money when the person only wants a salaried job
+        if any(profile.get(k) == v for k, v in s.get("skip_if", {}).items()):
+            continue
+        return s["key"]
     return None
 
 
@@ -138,6 +142,7 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
     value = None
     # What Gemini contributed this turn (shown in the UI / API so its effect is visible).
     ai_info = {"called": False, "fields": {}, "model": None}
+    gemini_ack = None
 
     if choice:
         valid = set(nlu.slot_options(slot))
@@ -156,6 +161,9 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
             if not re.fullmatch(r"[\d\s]+", nlu.normalize(text)):
                 extra = nlu.extract_opportunistic(text, profile)
                 ai = llm.extract(text, slot, lang)
+                gemini_ack = ai.pop("_ack", None)
+                if ai.get("local_demand") and "local_demand" not in profile:
+                    profile["local_demand"] = ai.pop("local_demand")
                 call = llm.last_call()
                 if call:
                     ai_info.update(called=True, model=call["model"])
@@ -187,8 +195,11 @@ def handle(session_id: str, text: str = "", choice: list[str] | None = None) -> 
         if value is not None:
             profile[slot] = value
 
-    # Empathetic acknowledgement
-    if slot == "name" and profile.get("name"):
+    # Empathetic acknowledgement: Gemini's reply to what was actually said, else a fixed phrase.
+    if value is not None and gemini_ack:
+        lines.append(gemini_ack)
+        ai_info["ack"] = True
+    elif slot == "name" and profile.get("name"):
         lines.append(t(UI, "ack_name", lang, name=profile["name"]))
     elif slot == "constraint" and profile.get("constraint") not in (None, "none"):
         lines.append(t(UI, "ack_constraint", lang))
@@ -255,13 +266,20 @@ def _finalize(session: dict, lines: list[str], ai_info: dict | None = None) -> d
                   schemes=schemes, summary=summary, ai=ai_info)
 
 
-def register_interest(session: dict, index: int) -> dict | None:
+def register_interest(session: dict, index: int, phone: str | None = None) -> dict | None:
     recs = session.get("recommendations") or []
     if not (1 <= index <= len(recs)):
         return None
     r = recs[index - 1]
+    bid = session["beneficiary_id"]
+    if phone and followups.phone_key(phone):
+        session["profile"]["phone"] = phone
+        db.save_session(session)
+        with db.get_conn() as c:
+            c.execute("UPDATE beneficiaries SET phone=?, updated_at=? WHERE id=?", (phone, db.now(), bid))
     centre = r["centres"][0]["id"] if r.get("centres") else None
-    db.add_enrollment(session["beneficiary_id"], r["course_id"], centre)
+    e = db.add_enrollment(bid, r["course_id"], centre)
+    followups.schedule(bid, e["id"], r["course_id"], centre, session.get("lang") or DEFAULT_LANG)
     return r
 
 

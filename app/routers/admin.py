@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import catalog, db
+from .. import catalog, db, followups
 from ..config import settings
 
 PLACED = ("placed", "self_employed")
@@ -68,6 +68,7 @@ def stats(state: str | None = None):
         "dropout_rate": round(100 * funnel["dropped"] / finished, 1) if finished else 0,
         "placement_rate": round(100 * placed / finished, 1) if finished else 0,
         "avg_monthly_income_after": round(sum(incomes) / len(incomes)) if incomes else 0,
+        "followups": followups.counts(),
     }
 
 
@@ -275,6 +276,43 @@ def export_csv(state: str | None = None):
     buf.seek(0)
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=beneficiaries.csv"})
+
+
+@router.get("/followups")
+def list_followups(view: str = Query("due", pattern="^(due|upcoming|awaiting|attention|all)$")):
+    return {"items": followups.listing(view), "counts": followups.counts(), "twilio": followups.twilio_ready()}
+
+
+class FollowupReply(BaseModel):
+    answer: str = Field(pattern="^[1-4]$")
+
+
+@router.post("/followups/{fid}/sent")
+def followup_sent(fid: int):
+    f = followups.mark_sent(fid, "manual")
+    if not f:
+        raise HTTPException(404, "not found")
+    return f
+
+
+@router.post("/followups/{fid}/reply")
+def followup_reply(fid: int, req: FollowupReply):
+    """Coordinator records the answer given on a phone call."""
+    r = followups.record_reply(fid, req.answer, via="coordinator call")
+    if not r:
+        raise HTTPException(400, "not a check-in or invalid answer")
+    return r
+
+
+@router.post("/followups/{fid}/resolve")
+def followup_resolve(fid: int):
+    followups.resolve(fid, "resolved by coordinator")
+    return {"ok": True}
+
+
+@router.post("/followups/send-due")
+def followups_send_due():
+    return followups.send_due_via_twilio()
 
 
 @router.get("/llm-status")

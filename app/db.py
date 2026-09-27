@@ -40,6 +40,14 @@ CREATE TABLE IF NOT EXISTS enrollments (
     employer TEXT, monthly_income INTEGER, notes TEXT,
     created_at TEXT, updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS followups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    beneficiary_id TEXT NOT NULL, enrollment_id INTEGER, kind TEXT NOT NULL,
+    due_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+    message TEXT, channel TEXT, sent_at TEXT, reply TEXT, answered_at TEXT,
+    needs_attention INTEGER NOT NULL DEFAULT 0, note TEXT, created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_followups_due ON followups(status, due_at);
 CREATE TABLE IF NOT EXISTS partners (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL, name TEXT NOT NULL, state TEXT, district TEXT, phone TEXT, email TEXT,

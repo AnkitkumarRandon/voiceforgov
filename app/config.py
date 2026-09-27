@@ -42,6 +42,8 @@ class Settings:
         self.sarvam_api_key = os.getenv("SARVAM_API_KEY", "")
         self.twilio_sid = os.getenv("TWILIO_ACCOUNT_SID", "")
         self.twilio_token = os.getenv("TWILIO_AUTH_TOKEN", "")
+        # Optional: sender for automatic follow-ups ("+1415..." for SMS or "whatsapp:+1415..." for WhatsApp)
+        self.twilio_from = os.getenv("TWILIO_FROM", "")
         self.public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 
 

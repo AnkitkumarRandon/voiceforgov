@@ -34,6 +34,8 @@
         ${kpi(s.dropout_rate + "%", "Training dropout")}
         ${kpi("₹" + s.avg_monthly_income_after.toLocaleString("en-IN"), "Avg income after placement")}
         ${kpi(s.with_constraint, "With physical constraints")}
+        ${kpi(s.followups.due, "Follow-ups due")}
+        ${kpi(s.followups.needs_attention, "Need coordinator help")}
       </div>
       <div class="grid2">
         <div class="card"><h3>Pipeline</h3>${bars(STATUSES.map((k) => [k, s.funnel[k] || 0]))}</div>
@@ -138,7 +140,51 @@
     }));
   }
 
-  const VIEWS = { overview, beneficiaries, enrollments, plan, partners };
+  async function followupsView(view = "due") {
+    const d = await api(`/api/admin/followups?view=${view}`);
+    const c = d.counts;
+    const kindLabel = { confirm: "Confirmation", enrol_check: "Day 7: joined?", training_check: "Day 30: attending?", outcome_check: "Day 90: job / own work?" };
+    const tabsHtml = [["due", `Due now (${c.due})`], ["attention", `Needs attention (${c.needs_attention})`],
+                      ["awaiting", `Awaiting reply (${c.awaiting_reply})`], ["upcoming", "Upcoming"], ["all", "All"]]
+      .map(([k, l]) => `<button class="${k === view ? "on" : ""}" data-fv="${k}">${l}</button>`).join("");
+    $("view").innerHTML = `
+      <p class="meta">After a beneficiary picks a course, Saathi queues a confirmation and check-ins at 7, 30 and 90 days in their language.
+        Send them free from your own phone with the WhatsApp / SMS buttons${d.twilio ? ", or automatically via Twilio" : ""}.
+        Replies (1-4) on WhatsApp/SMS update the record automatically; after a phone call, record the answer here.</p>
+      <div class="toolbar">${d.twilio ? `<button class="btn" id="sendAll">Send all due via Twilio</button>` : ""}</div>
+      <nav class="tabs" id="ftabs">${tabsHtml}</nav>
+      <div class="tablewrap"><table><thead><tr><th>Beneficiary</th><th>Step</th><th>Due</th><th>Message</th><th>Send</th><th>Answer / status</th></tr></thead>
+      <tbody>${d.items.map((f) => `<tr data-id="${f.id}">
+        <td><b>${esc(f.name || "-")}</b><br><span class="meta">${esc(f.phone || "no phone")} · ${esc(f.district || "")}</span><br><span class="meta">${esc(f.course_title || "")}</span></td>
+        <td>${esc(kindLabel[f.kind] || f.kind)}<br><span class="meta">${esc(f.status)}${f.enrollment_status ? " · " + esc(pretty(f.enrollment_status)) : ""}</span></td>
+        <td>${esc((f.due_at || "").slice(0, 10))}</td>
+        <td style="max-width:22em">${esc(f.message)}</td>
+        <td>${["pending", "sent"].includes(f.status) && f.links.whatsapp ? `<div class="actions">
+             <a class="btn secondary" target="_blank" rel="noopener" href="${esc(f.links.whatsapp)}">WhatsApp</a>
+             <a class="btn secondary" href="${esc(f.links.sms)}">SMS</a>
+             <a class="btn secondary" href="${esc(f.links.call)}">Call</a>
+             ${f.status === "pending" ? `<button class="btn secondary sent">Mark sent</button>` : ""}</div>`
+            : ["pending", "sent"].includes(f.status) ? "<span class='meta'>no valid phone</span>" : ""}</td>
+        <td>${Object.keys(f.reply_options).length && ["pending", "sent"].includes(f.status)
+              ? `<select class="ans"><option value="">record answer…</option>${Object.entries(f.reply_options).map(([k, l]) => `<option value="${k}">${k} = ${esc(l)}</option>`).join("")}</select>`
+              : esc(f.note || (f.status === "skipped" ? "not needed - outcome already known" : ""))}
+            ${f.needs_attention ? `<br><span class="tag warn">needs attention</span> <button class="btn secondary res">Resolved</button>` : ""}</td>
+      </tr>`).join("") || "<tr><td colspan=6 class='meta'>Nothing here</td></tr>"}</tbody></table></div>`;
+    document.querySelectorAll("#ftabs button").forEach((b) => b.addEventListener("click", () => followupsView(b.dataset.fv)));
+    document.querySelectorAll("button.sent").forEach((b) => b.addEventListener("click", async () => {
+      await api(`/api/admin/followups/${b.closest("tr").dataset.id}/sent`, { method: "POST" }); followupsView(view); }));
+    document.querySelectorAll("button.res").forEach((b) => b.addEventListener("click", async () => {
+      await api(`/api/admin/followups/${b.closest("tr").dataset.id}/resolve`, { method: "POST" }); followupsView(view); }));
+    document.querySelectorAll("select.ans").forEach((sel) => sel.addEventListener("change", async () => {
+      if (!sel.value) return;
+      await api(`/api/admin/followups/${sel.closest("tr").dataset.id}/reply`, { method: "POST", body: JSON.stringify({ answer: sel.value }) });
+      followupsView(view); }));
+    const sa = $("sendAll");
+    if (sa) sa.addEventListener("click", async () => { const r = await api("/api/admin/followups/send-due", { method: "POST" });
+      alert(`Sent ${r.sent}, failed ${r.failed}`); followupsView(view); });
+  }
+
+  const VIEWS = { followups: () => followupsView(), overview, beneficiaries, enrollments, plan, partners };
   const render = () => VIEWS[tab]().catch((e) => { $("view").innerHTML = `<p class="meta">Error: ${esc(e.message)}</p>`; });
 
   async function enter() {

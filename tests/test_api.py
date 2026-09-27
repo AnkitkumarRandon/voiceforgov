@@ -12,7 +12,8 @@ def run_interview(client, lang="en", answers=None):
         {"text": "my name is Ramesh"}, {"text": "I am 23 years old"}, {"choice": ["male"]},
         {"text": "Tamil Nadu"}, {"text": "skip"}, {"text": "10th pass"}, {"text": "weaving"},
         {"text": "daily wage labour"}, {"choice": ["tailoring", "handicraft"]}, {"text": "nearby town"},
-        {"text": "no"}, {"text": "either"},
+        {"text": "no"}, {"text": "either"}, {"text": "sewing machine and a smartphone"}, {"text": "5 hazar"},
+        {"text": "tailoring is in demand here"},
     ]
     for a in answers:
         r = client.post(f"/api/sessions/{sid}/messages", json=a).json()
@@ -65,7 +66,7 @@ def test_whatsapp_flow(client):
 
     assert "1. English" in wa("hi")
     assert "?" in wa("2")  # Hindi selected -> greeting + first question
-    for ans in ["सीता", "28", "2", "बिहार", "Patna", "3", "4", "5", "1", "2", "1", "3"]:
+    for ans in ["सीता", "28", "2", "बिहार", "Patna", "3", "4", "5", "1", "2", "1", "3", "3", "2", "0"]:
         last = wa(ans)
     assert "1." in last and "(1-5)" in last
     assert "पीएम-अजय" in wa("1")

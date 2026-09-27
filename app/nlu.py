@@ -123,6 +123,42 @@ LEXICON: dict[str, dict[str, list[str]]] = {
     },
 }
 
+LEXICON["assets"] = {
+    "land": ["land", "farm", "field", "zameen", "zamin", "khet", "ज़मीन", "जमीन", "खेत", "शेत", "जमीन आहे", "জমি", "நிலம்", "வயல்", "భూమి", "పొలం"],
+    "livestock": ["cow", "buffalo", "goat", "hen", "poultry", "cattle", "gaay", "bhains", "bakri", "murgi", "गाय", "भैंस", "बकरी", "मुर्गी", "मुर्गियाँ", "पशु", "गुरे", "शेळी", "कोंबडी", "গরু", "ছাগল", "মুরগি", "மாடு", "ஆடு", "கோழி", "ఆవు", "గేదె", "మేక", "కోడి"],
+    "sewing_machine": ["sewing machine", "silai machine", "सिलाई मशीन", "शिलाई मशीन", "সেলাই মেশিন", "தையல் இயந்திரம்", "కుట్టు మిషన్"],
+    "tools": ["tools", "tool kit", "equipment", "auzar", "औज़ार", "औजार", "अवजारे", "যন্ত্রপাতি", "கருவி", "పనిముట్లు"],
+    "shop_space": ["shop", "dukaan", "dukan", "space", "jagah", "दुकान", "जगह", "जागा", "দোকান", "கடை", "దుకాణం", "షాప్"],
+    "smartphone": ["smartphone", "smart phone", "android", "स्मार्टफोन", "स्मार्टफ़ोन", "স্মার্টফোন", "ஸ்மார்ட்போன்", "స్మార్ట్‌ఫోన్"],
+    "bank_account": ["bank", "account", "khata", "jan dhan", "बैंक", "खाता", "जन धन", "बँक", "ব্যাংক", "வங்கி", "బ్యాంక్"],
+    "none": ["nothing", "none", "kuch nahi", "कुछ नहीं", "कुछ भी नहीं", "काहीही नाही", "কিছুই নেই", "எதுவும் இல்லை", "ఏమీ లేదు"],
+}
+LEXICON["investment"] = {
+    "none": ["nothing", "no money", "none", "kuch nahi", "paisa nahi", "पैसे नहीं", "कुछ नहीं", "पैसा नहीं", "पैसे नाहीत", "টাকা নেই", "பணம் இல்லை", "డబ్బు లేదు"],
+    "small": ["little", "thoda", "थोड़ा", "थोड़े", "थोडे", "অল্প", "கொஞ்சம்", "కొంచెం"],
+    "large": ["lakh", "lac", "लाख", "লাখ", "லட்சம்", "లక్ష"],
+}
+
+_THOUSAND = r"(hazar|hazaar|thousand|k\b|हज़ार|हजार|हजार|হাজার|ஆயிரம்|వేలు|వేల)"
+
+
+def parse_amount(text: str) -> int | None:
+    """Rupee amount in free speech: '5000', '5 hazar', '२० हज़ार', '1 lakh'."""
+    n = normalize(text).replace(",", "")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*" + _THOUSAND, n)
+    if m:
+        return int(float(m.group(1)) * 1000)
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lac|लाख|লাখ|லட்சம்|లక్ష)", n)
+    if m:
+        return int(float(m.group(1)) * 100000)
+    m = re.search(r"\b(\d{3,})\b", n)
+    return int(m.group(1)) if m else None
+
+
+def investment_band(amount: int) -> str:
+    return "none" if amount <= 0 else "small" if amount <= 10000 else "medium" if amount <= 50000 else "large"
+
+
 NAME_PREFIXES = [
     r"my name is", r"i am", r"i'm", r"this is", r"call me", r"name is", r"mera naam", r"naam",
     r"मेरा नाम", r"नाम", r"माझं नाव", r"माझे नाव", r"আমার নাম", r"என் பெயர்", r"నా పేరు",
@@ -261,9 +297,13 @@ def extract_slot(slot: str, text: str):
         return extract_age(text)
     if slot == "name":
         return extract_name(text)
-    if slot == "district":
+    if slot in ("district", "local_market"):
         n = re.sub(r"\s+", " ", (text or "").strip(" .।"))
-        return n[:60] if n and not re.fullmatch(r"[\d\s]+", n) else None
+        return n[:60 if slot == "district" else 200] if n and not re.fullmatch(r"[\d\s]+", n) else None
+    if slot == "investment":
+        amount = parse_amount(text)
+        if amount is not None:
+            return investment_band(amount)
     matches = match_choice(slot, text, multi=spec["type"] == "multi")
     if not matches:
         return None

@@ -38,6 +38,30 @@ PRIOR_SKILLS = {
 
 EARN_FMT = "{:,}"
 
+# Assets that give a head start for a course (esp. for self-employment).
+ASSET_FIT = {
+    "land": {"organic_grower", "mushroom_grower", "micro_irrigation", "gardener", "beekeeper", "solar_pump_tech",
+             "dairy_farmer", "goat_farmer", "poultry_farmer"},
+    "livestock": {"dairy_farmer", "goat_farmer", "poultry_farmer"},
+    "sewing_machine": {"self_employed_tailor", "sewing_machine_operator", "hand_embroiderer", "leather_goods_maker"},
+    "tools": {"asst_electrician", "plumber_general", "carpenter", "welder", "two_wheeler_mechanic", "mobile_repair",
+              "mason_general", "pottery_artisan", "handloom_weaver"},
+    "shop_space": {"kirana_entrepreneur", "mobile_repair", "asst_beauty_therapist", "hair_stylist", "self_employed_tailor",
+                   "craft_baker", "csc_vle", "two_wheeler_mechanic", "pickle_maker"},
+    "smartphone": {"csc_vle", "business_correspondent", "delivery_associate"},
+}
+W_ASSET, W_LOCAL = 8, 6
+
+
+def local_demand(profile: dict) -> list[str]:
+    """Interest categories the person says are in demand locally (Gemini-extracted, else keyword-matched)."""
+    if profile.get("local_demand"):
+        return profile["local_demand"]
+    if profile.get("local_market"):
+        from .nlu import match_choice
+        return match_choice("interests", profile["local_market"], multi=True)
+    return []
+
 
 def _edu_rank(profile: dict) -> int:
     return EDU_RANK.get(profile.get("education") or "", 2)
@@ -130,6 +154,24 @@ def score_course(course: dict, profile: dict) -> dict:
         if breakdown["level"] >= W_LEVEL * 0.7:
             reasons.append(t(REASONS, "level", lang))
 
+    # Assets the family already has (land, livestock, sewing machine, shop space...)
+    assets = [a for a in profile.get("assets") or [] if course["id"] in ASSET_FIT.get(a, set())]
+    breakdown["assets"] = W_ASSET if assets else 0.0
+    if assets:
+        reasons.insert(0, t(REASONS, "asset", lang, x=option_label("assets", assets[0], lang).lower()))
+
+    # Work the person says is in demand around them ("local economic realities")
+    local = set(local_demand(profile)) & set(course["interests"])
+    breakdown["local"] = W_LOCAL if local else 0.0
+    if local:
+        reasons.append(t(REASONS, "localneed", lang))
+
+    # Start-up money for self-employment
+    invest = profile.get("investment")
+    if mode == "self" and invest in ("none", "small") and not assets:
+        breakdown["capital"] = -4.0
+        reasons.append(t(REASONS, "capital", lang))
+
     if rpl:
         reasons.insert(0, t(REASONS, "rpl", lang))
     # Women-friendly and home-based options get a small boost for women / homemakers.
@@ -144,8 +186,11 @@ def score_course(course: dict, profile: dict) -> dict:
     foundation = []
     if bridge:
         foundation.append("bridge: foundational literacy & numeracy / reach minimum education")
-    if edu <= 2 and course["id"] != "digital_literacy":
+    has_phone = "smartphone" in (profile.get("assets") or [])
+    if edu <= 2 and course["id"] != "digital_literacy" and not has_phone:
         foundation.append("digital literacy (smartphone, UPI)")
+    if profile.get("assets") and "bank_account" not in profile["assets"]:
+        foundation.append("open a bank account (PM Jan Dhan) to receive stipend, grants and loans")
     if mode in ("self", "both") and pref in ("self", "either"):
         foundation.append("entrepreneurship: business plan, bookkeeping, credit linkage")
 
@@ -163,7 +208,7 @@ def score_course(course: dict, profile: dict) -> dict:
         "earning_text": f"{EARN_FMT.format(lo)}-{EARN_FMT.format(hi)}" if hi else "-",
         "score": round(total, 1),
         "breakdown": {k: round(v, 1) for k, v in breakdown.items()},
-        "reasons": reasons[:4],
+        "reasons": reasons[:5],
         "rpl_eligible": rpl,
         "needs_bridge": bridge,
         "skill_gaps": gaps,
