@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 import httpx
 
-from . import catalog, db
+from . import catalog, db, jobs
 from .config import settings
 from .i18n import FOLLOWUP, t
 
@@ -97,6 +97,8 @@ def listing(view: str = "due", now: datetime | None = None, limit: int = 300) ->
         r["course_title"] = idx.get(r.get("course_id") or "", {}).get("title", r.get("course_id"))
         r["links"] = links(r.get("phone"), r.get("message") or "")
         r["reply_options"] = REPLY_LABELS.get(r["kind"], {})
+        # Placement support: how many open jobs fit this person's course where they live
+        r["matching_jobs"] = jobs.count_for(r.get("course_id"), r.get("state"), r.get("district"))
     return rows
 
 

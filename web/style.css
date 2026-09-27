@@ -78,3 +78,6 @@ form.inline { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-badge { align-self: flex-start; font-size: .78rem; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 99px; padding: 2px 10px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .actions .btn { padding: 6px 12px; font-size: .85rem; }
+.jobs { background: var(--bot); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.jobs ul { margin: 4px 0; }
+form.inline .btn { align-self: flex-start; }

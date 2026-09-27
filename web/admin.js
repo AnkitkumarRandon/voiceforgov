@@ -36,6 +36,7 @@
         ${kpi(s.with_constraint, "With physical constraints")}
         ${kpi(s.followups.due, "Follow-ups due")}
         ${kpi(s.followups.needs_attention, "Need coordinator help")}
+        ${kpi(s.open_jobs, "Open local jobs")}
       </div>
       <div class="grid2">
         <div class="card"><h3>Pipeline</h3>${bars(STATUSES.map((k) => [k, s.funnel[k] || 0]))}</div>
@@ -168,7 +169,8 @@
         <td>${Object.keys(f.reply_options).length && ["pending", "sent"].includes(f.status)
               ? `<select class="ans"><option value="">record answer…</option>${Object.entries(f.reply_options).map(([k, l]) => `<option value="${k}">${k} = ${esc(l)}</option>`).join("")}</select>`
               : esc(f.note || (f.status === "skipped" ? "not needed - outcome already known" : ""))}
-            ${f.needs_attention ? `<br><span class="tag warn">needs attention</span> <button class="btn secondary res">Resolved</button>` : ""}</td>
+            ${f.needs_attention ? `<br><span class="tag warn">needs attention</span> <button class="btn secondary res">Resolved</button>` : ""}
+            ${f.needs_attention && f.matching_jobs ? `<br><span class="tag">💼 ${f.matching_jobs} matching opening(s) in Jobs</span>` : ""}</td>
       </tr>`).join("") || "<tr><td colspan=6 class='meta'>Nothing here</td></tr>"}</tbody></table></div>`;
     document.querySelectorAll("#ftabs button").forEach((b) => b.addEventListener("click", () => followupsView(b.dataset.fv)));
     document.querySelectorAll("button.sent").forEach((b) => b.addEventListener("click", async () => {
@@ -184,7 +186,47 @@
       alert(`Sent ${r.sent}, failed ${r.failed}`); followupsView(view); });
   }
 
-  const VIEWS = { followups: () => followupsView(), overview, beneficiaries, enrollments, plan, partners };
+  async function jobsView() {
+    const [items, courses] = await Promise.all([api(`/api/admin/jobs?${stateQ()}`), fetch("/api/courses").then((r) => r.json())]);
+    $("view").innerHTML = `
+      <p class="meta">Post real openings from partner employers, SC corporations or coordinators. They appear as "Jobs near you" for
+        beneficiaries whose recommended course qualifies, in the same state (same district first), and help coordinators place people who finished training.</p>
+      <div class="card"><h3>Add an opening</h3>
+        <form class="inline" id="jobForm">
+          <input name="title" placeholder="Job title, e.g. Sewing Machine Operator" required style="min-width:18em">
+          <input name="employer" placeholder="Employer">
+          <select name="state" required><option value="">State</option>${Object.entries(states).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
+          <input name="district" placeholder="District">
+          <select name="mode"><option value="wage">Salaried job</option><option value="apprenticeship">Apprenticeship</option><option value="self">Self-employment / contract</option></select>
+          <input name="salary_min" type="number" min="0" placeholder="₹ min / month"><input name="salary_max" type="number" min="0" placeholder="₹ max / month">
+          <input name="openings" type="number" min="1" placeholder="Openings">
+          <input name="contact_phone" placeholder="Contact phone"><input name="apply_url" placeholder="Apply link (optional)">
+          <label class="meta">Expires <input name="expires_on" type="date"></label>
+          <select name="course_ids" multiple size="6" required style="min-width:22em" title="Courses that qualify (Ctrl/Cmd-click for several)">
+            ${courses.map((c) => `<option value="${c.id}">${esc(c.title)} (NSQF ${c.nsqf_level})</option>`).join("")}</select>
+          <button class="btn">Add opening</button>
+        </form><p class="meta" id="jobErr"></p></div>
+      <div class="tablewrap"><table><thead><tr><th>Opening</th><th>Where</th><th>Qualifying courses</th><th>Pay</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+      <tbody>${items.map((j) => `<tr><td><b>${esc(j.title)}</b><br><span class="meta">${esc(j.employer || "")} · ${esc(j.mode)}${j.openings ? " · " + j.openings + " openings" : ""}</span></td>
+        <td>${esc(j.district || "-")}, ${esc(states[j.state] || j.state)}</td><td>${esc((j.course_titles || []).join(", "))}</td>
+        <td>${j.salary_min ? "₹" + j.salary_min + (j.salary_max ? "–" + j.salary_max : "") : "-"}</td><td>${esc(j.contact_phone || "")}</td>
+        <td>${j.active ? (j.expires_on ? "open until " + esc(j.expires_on) : "open") : "closed"}</td>
+        <td>${j.active ? `<button class="btn secondary close" data-id="${j.id}">Close</button>` : ""}</td></tr>`).join("") || "<tr><td colspan=7 class='meta'>No openings yet</td></tr>"}</tbody></table></div>`;
+    $("jobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries([...fd.entries()].filter(([k]) => k !== "course_ids"));
+      body.course_ids = fd.getAll("course_ids");
+      ["salary_min", "salary_max", "openings"].forEach((k) => (body[k] = body[k] ? Number(body[k]) : null));
+      Object.keys(body).forEach((k) => body[k] === "" && (body[k] = null));
+      try { await api("/api/admin/jobs", { method: "POST", body: JSON.stringify(body) }); jobsView(); }
+      catch (err) { $("jobErr").textContent = "Could not add: " + err.message; }
+    });
+    document.querySelectorAll("button.close").forEach((b) => b.addEventListener("click", async () => {
+      await api(`/api/admin/jobs/${b.dataset.id}/close`, { method: "POST" }); jobsView(); }));
+  }
+
+  const VIEWS = { jobs: jobsView, followups: () => followupsView(), overview, beneficiaries, enrollments, plan, partners };
   const render = () => VIEWS[tab]().catch((e) => { $("view").innerHTML = `<p class="meta">Error: ${esc(e.message)}</p>`; });
 
   async function enter() {

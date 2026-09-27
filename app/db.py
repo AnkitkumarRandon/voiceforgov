@@ -48,6 +48,13 @@ CREATE TABLE IF NOT EXISTS followups (
     needs_attention INTEGER NOT NULL DEFAULT 0, note TEXT, created_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_followups_due ON followups(status, due_at);
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL, employer TEXT, state TEXT NOT NULL, district TEXT,
+    course_ids TEXT NOT NULL DEFAULT '[]', mode TEXT NOT NULL DEFAULT 'wage',
+    salary_min INTEGER, salary_max INTEGER, openings INTEGER, contact_phone TEXT, apply_url TEXT,
+    expires_on TEXT, active INTEGER NOT NULL DEFAULT 1, source TEXT, created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS partners (
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL, name TEXT NOT NULL, state TEXT, district TEXT, phone TEXT, email TEXT,
@@ -108,7 +115,7 @@ def row(r: sqlite3.Row | None) -> dict | None:
     if r is None:
         return None
     d = dict(r)
-    for k in ("profile", "interests", "recommendations", "payload", "sectors"):
+    for k in ("profile", "interests", "recommendations", "payload", "sectors", "course_ids"):
         if k in d and isinstance(d[k], str) and d[k][:1] in "[{":
             d[k] = json.loads(d[k])
     if "constraint_" in d:

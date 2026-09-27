@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import catalog, db, followups
+from .. import catalog, db, followups, jobs
 from ..config import settings
 
 PLACED = ("placed", "self_employed")
@@ -69,6 +69,7 @@ def stats(state: str | None = None):
         "placement_rate": round(100 * placed / finished, 1) if finished else 0,
         "avg_monthly_income_after": round(sum(incomes) / len(incomes)) if incomes else 0,
         "followups": followups.counts(),
+        "open_jobs": len(jobs.listing(state)),
     }
 
 
@@ -313,6 +314,42 @@ def followup_resolve(fid: int):
 @router.post("/followups/send-due")
 def followups_send_due():
     return followups.send_due_via_twilio()
+
+
+class JobReq(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    employer: str | None = None
+    state: str
+    district: str | None = None
+    course_ids: list[str] = []
+    mode: str = Field(default="wage", pattern="^(wage|self|apprenticeship)$")
+    salary_min: int | None = Field(default=None, ge=0)
+    salary_max: int | None = Field(default=None, ge=0)
+    openings: int | None = Field(default=None, ge=1)
+    contact_phone: str | None = None
+    apply_url: str | None = None
+    expires_on: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+@router.get("/jobs")
+def admin_jobs(state: str | None = None, include_closed: bool = True):
+    return jobs.listing(state, include_closed)
+
+
+@router.post("/jobs")
+def admin_add_job(req: JobReq):
+    if req.state not in catalog.states():
+        raise HTTPException(400, "unknown state")
+    bad = [c for c in req.course_ids if c not in catalog.course_index()]
+    if bad or not req.course_ids:
+        raise HTTPException(400, f"choose at least one valid course (unknown: {bad})")
+    return jobs.add(req.model_dump())
+
+
+@router.post("/jobs/{job_id}/close")
+def admin_close_job(job_id: int):
+    jobs.set_active(job_id, False)
+    return {"ok": True}
 
 
 @router.get("/llm-status")

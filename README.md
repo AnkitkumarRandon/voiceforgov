@@ -109,6 +109,12 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 * **Local economic realities:** The interview also asks about family assets (land, livestock, sewing machine, tools, shop space, smartphone, bank account). It asks about start-up money only if the person is open to their own business, and asks what work is in demand nearby. Recommendations use these: owned assets give a head start, low capital points to PM-AJAY GIA / NSFDC / MUDRA support, local demand adds a boost, and a missing bank account adds a Jan Dhan step.
 * **Follow-ups (dropout and placement):** Choosing a course queues a confirmation plus check-ins at 7, 30 and 90 days in the user's language. They are sent free from a coordinator's own phone via one-tap WhatsApp/SMS links in **Admin → Follow-ups**, or automatically through Twilio if `TWILIO_FROM` is set. Replies of 1–4 on WhatsApp/SMS, or answers recorded after a phone call, update the enrolment (enrolled / in training / dropped / placed / self-employed) and flag people who need help.
 
+## Local job openings
+Coordinators, SC corporations and partner employers post real openings in **Admin → Jobs** (title, employer, district, qualifying NSQF courses, pay, openings, contact, expiry).
+Beneficiaries see **"Jobs near you"** under matching recommendations, in the same state with their district first. Follow-ups flag how many openings match people who are looking for work.
+Every results page also links to the National Career Service portal (ncs.gov.in), where the beneficiary searches themselves.
+NCS data is not scraped: its search API needs a personal login and encrypts requests, so integrating it needs an official partner API agreement.
+
 ## Real training centres (Skill India Digital Hub)
 ```bash
 python scripts/import_sidh_centres.py --fetch --states RAJASTHAN "UTTAR PRADESH" --max-pages 5

@@ -3,7 +3,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import catalog, db, interview, recommender, speech
+from .. import catalog, db, interview, jobs, recommender, speech
 from ..config import settings
 from ..i18n import LANGS, SLOTS
 
@@ -89,7 +89,7 @@ def register_interest(sid: str, req: InterestReq):
 def recommend(req: ProfileReq):
     """Stateless recommendation for partner systems (e.g. state SC corporation portals)."""
     profile = req.model_dump(exclude={"top_n"})
-    recs = recommender.recommend(profile, req.top_n)
+    recs = jobs.attach(recommender.recommend(profile, req.top_n), profile)
     return {"recommendations": recs, "schemes": recommender.schemes_for(profile, recs)}
 
 
@@ -116,6 +116,14 @@ def list_centres(state: str | None = None, course_id: str | None = None):
     if course_id:
         cs = [c for c in cs if course_id in c["courses"]]
     return cs
+
+
+@router.get("/jobs")
+def list_jobs(state: str | None = None, course_id: str | None = None, district: str | None = None):
+    """Open local job openings (posted by coordinators / partner employers)."""
+    if course_id:
+        return jobs.find(course_id, state, district, limit=50)
+    return jobs.listing(state)
 
 
 @router.get("/schemes")

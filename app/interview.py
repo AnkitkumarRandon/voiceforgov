@@ -8,7 +8,7 @@ The same engine powers the web/kiosk app, WhatsApp and IVR. Each turn:
 """
 import re
 
-from . import catalog, db, followups, llm, nlu, recommender
+from . import catalog, db, followups, jobs, llm, nlu, recommender
 from .i18n import DEFAULT_LANG, LANGS, OPTIONS, QUESTIONS, SLOTS, UI, option_label, t
 
 SLOT_SPEC = {s["key"]: s for s in SLOTS}
@@ -243,7 +243,7 @@ def _finalize(session: dict, lines: list[str], ai_info: dict | None = None) -> d
     profile = session["profile"]
     clean = _clean_profile(profile)
     bid = db.upsert_beneficiary(clean, session.get("beneficiary_id"))
-    recs = recommender.recommend(clean)
+    recs = jobs.attach(recommender.recommend(clean), clean)
     schemes = recommender.schemes_for(clean, recs)
     db.save_recommendations(bid, recs)
     summary = llm.counsellor_summary(clean, recs, lang)
@@ -263,7 +263,7 @@ def _finalize(session: dict, lines: list[str], ai_info: dict | None = None) -> d
     lines.append(t(UI, "choose_course", lang, n=len(recs)))
     db.log_message(session["id"], "assistant", " ".join(lines))
     return _reply(session, lines, None, done=True, beneficiary_id=bid, recommendations=recs,
-                  schemes=schemes, summary=summary, ai=ai_info)
+                  schemes=schemes, summary=summary, ai=ai_info, ncs_url=jobs.NCS_URL)
 
 
 def register_interest(session: dict, index: int, phone: str | None = None) -> dict | None:
