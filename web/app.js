@@ -199,7 +199,7 @@
     }
     (res.recommendations || []).forEach((r, i) => {
       const c = document.createElement("div");
-      c.className = "card rec tilt";
+      c.className = "card rec";
       const tags = [
         r.rpl_eligible ? `<span class="tag">${esc(tr("rpl"))}</span>` : "",
         r.needs_bridge ? `<span class="tag warn">${esc(tr("bridge"))}</span>` : "",
@@ -323,7 +323,6 @@
       b.onclick = () => begin(l.code);
       grid.appendChild(b);
     });
-    // The orb stays visible without speech input; tapping it explains that typing / options work instead.
   }).catch(() => { $("offline").classList.remove("hidden"); });
 
   $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("textInput").value); });

@@ -3,40 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#efe7da" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#15120f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
   <title>Aajeevika Saathi · आजीविका साथी</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Tiro+Devanagari+Hindi&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body class="app">
-  <canvas id="bg" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
-
-  <!-- Liquid-glass refraction used by .glass surfaces (Chromium); others get plain frosted glass -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="liquid" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="n"/>
-      <feGaussianBlur in="n" stdDeviation="1.5" result="nb"/>
-      <feDisplacementMap in="SourceGraphic" in2="nb" scale="14" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </svg>
-
   <header class="top">
     <a class="brand" href="/" aria-label="Aajeevika Saathi home">
       <span class="brand-hi">आजीविका साथी</span>
       <span class="brand-en">Aajeevika Saathi · PM-AJAY</span>
     </a>
     <div class="spacer"></div>
-    <button id="speakerBtn" class="icon-btn glass" type="button" aria-pressed="true" title="Voice on / off">
+    <button id="speakerBtn" class="icon-btn" type="button" aria-pressed="true" title="Voice on / off">
       <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
       <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M17 9l5 6M22 9l-5 6"/></svg>
     </button>
-    <button id="restartBtn" class="icon-btn glass hidden" type="button" title="Start again">
+    <button id="restartBtn" class="icon-btn hidden" type="button" title="Start again">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
     </button>
   </header>
@@ -45,13 +30,9 @@
     <div id="offline" class="banner hidden">You are offline - please reconnect to continue. / आप ऑफ़लाइन हैं, कृपया नेटवर्क जोड़ें।</div>
 
     <section id="langScreen" class="hero">
-      <div class="hero-orb" aria-hidden="true">
-        <canvas data-orb class="orb-canvas"></canvas>
-        <span class="orb-fallback"></span>
-      </div>
       <div class="hero-copy">
         <p class="eyebrow">PM-AJAY · Grant-in-Aid · Skilling &amp; livelihoods</p>
-        <h1 class="display" lang="hi">बोलिए,<br>साथी सुन रहा है।</h1>
+        <h1 class="display" lang="hi">बोलिए, साथी सुन रहा है।</h1>
         <p class="lede">Tell Saathi about your life and work, in your own language. It will suggest training, nearby centres and work that fit you. No forms.</p>
       </div>
       <div class="lang-block">
@@ -67,10 +48,9 @@
       <div id="results"></div>
       <form class="composer" id="composer" autocomplete="off">
         <button type="button" class="mic" id="micBtn" aria-label="Speak / बोलें">
-          <canvas data-orb class="orb-canvas"></canvas>
-          <span class="orb-fallback"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="wave" x="9" y="3" width="6" height="11" rx="3"/><path class="wave" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
         </button>
-        <div class="field glass">
+        <div class="field">
           <input id="textInput" type="text" aria-label="Your answer">
           <button class="send" id="sendBtn" type="submit" aria-label="Send">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M5 12h13M13 6l6 6-6 6"/></svg>
@@ -79,7 +59,6 @@
       </form>
     </section>
   </main>
-  <script src="/fx.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
