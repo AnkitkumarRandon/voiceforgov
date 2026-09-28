@@ -2,9 +2,13 @@
 JSON gateway for SMS/USSD/other WhatsApp BSPs. IVR and WhatsApp speak Twilio's webhook format
 (TwiML); Exotel/Gupshup/Meta Cloud API can be bridged via the generic gateway.
 """
+import base64
+import hashlib
+import hmac
 from xml.sax.saxutils import escape
 
-from fastapi import APIRouter, Request
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
@@ -21,6 +25,27 @@ MAX_DTMF_OPTIONS = 9
 def _twiml(body: str) -> Response:
     return Response(content=f'<?xml version="1.0" encoding="UTF-8"?><Response>{body}</Response>',
                     media_type="application/xml")
+
+
+def twilio_signature(url: str, params: dict, token: str) -> str:
+    """Twilio's X-Twilio-Signature: base64(HMAC-SHA1(token, url + sorted(key+value)))."""
+    data = url + "".join(f"{k}{params[k]}" for k in sorted(params))
+    return base64.b64encode(hmac.new(token.encode(), data.encode(), hashlib.sha1).digest()).decode()
+
+
+async def _form_checked(request: Request) -> dict:
+    """Parse the webhook form and, when a Twilio auth token is configured, verify the signature."""
+    form = dict(await request.form())
+    if settings.twilio_validate:
+        if settings.public_base_url:
+            url = settings.public_base_url + request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        else:
+            proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+            url = str(request.url.replace(scheme=proto))
+        expected = twilio_signature(url, form, settings.twilio_token)
+        if not hmac.compare_digest(expected, request.headers.get("x-twilio-signature", "")):
+            raise HTTPException(403, "invalid Twilio signature")
+    return form
 
 
 def _url(path: str) -> str:
@@ -71,16 +96,14 @@ def _ivr_render(reply: dict) -> Response:
 
 
 @router.post("/ivr/voice")
-async def ivr_incoming(request: Request):
-    form = await request.form()
+async def ivr_incoming(request: Request, form: dict = Depends(_form_checked)):
     call_id = form.get("CallSid") or db.new_id()
     reply = await run_in_threadpool(interview.start, "ivr", None, call_id, form.get("From"))
     return _ivr_render(reply)
 
 
 @router.post("/ivr/gather")
-async def ivr_gather(request: Request):
-    form = await request.form()
+async def ivr_gather(request: Request, form: dict = Depends(_form_checked)):
     call_id = form.get("CallSid", "")
     session = db.find_active_session("ivr", call_id)
     if not session:
@@ -131,8 +154,7 @@ def _converse(channel: str, sender: str, text: str) -> dict:
 
 
 @router.post("/whatsapp/webhook")
-async def whatsapp_webhook(request: Request):
-    form = await request.form()
+async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)):
     sender = (form.get("From") or "").replace("whatsapp:", "")
     text = (form.get("Body") or "").strip()
     if int(form.get("NumMedia") or 0) > 0 and (form.get("MediaContentType0") or "").startswith("audio"):
@@ -159,3 +181,32 @@ def gateway(channel: str, msg: GatewayMsg):
     channel = channel if channel in ("sms", "ussd", "whatsapp", "kiosk", "partner") else "partner"
     reply = _converse(channel, msg.sender, msg.text)
     return {"reply": render_text(reply), "done": reply.get("done", False), "session_id": reply["session_id"]}
+
+
+@router.post("/api/admin/ivr/call-me", tags=["admin"])
+async def ivr_call_me(request: Request):
+    """IVR demo: Twilio calls the given number and runs the voice interview (works on trial accounts
+    for verified numbers). Needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VOICE_FROM, PUBLIC_BASE_URL."""
+    from .admin import require_admin
+
+    require_admin(request.headers.get("x-admin-token"), request.headers.get("authorization"))
+    body = await request.json()
+    to = "".join(ch for ch in str(body.get("to", "")) if ch.isdigit() or ch == "+")
+    if len(to.lstrip("+")) == 10:
+        to = "+91" + to
+    missing = [k for k, v in {"TWILIO_ACCOUNT_SID": settings.twilio_sid, "TWILIO_AUTH_TOKEN": settings.twilio_token,
+                              "TWILIO_VOICE_FROM": settings.twilio_voice_from, "PUBLIC_BASE_URL": settings.public_base_url}.items() if not v]
+    if missing:
+        raise HTTPException(400, f"not configured: {', '.join(missing)}")
+    if not to.startswith("+") or len(to) < 11:
+        raise HTTPException(400, "give a phone number like +91XXXXXXXXXX")
+    try:
+        r = await run_in_threadpool(lambda: httpx.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_sid}/Calls.json",
+            auth=(settings.twilio_sid, settings.twilio_token), timeout=20,
+            data={"To": to, "From": settings.twilio_voice_from, "Url": f"{settings.public_base_url}/ivr/voice"}))
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"Twilio unreachable: {e}")
+    if r.status_code >= 300:
+        raise HTTPException(502, f"Twilio error: {r.json().get('message', r.text[:200])}")
+    return {"ok": True, "call_sid": r.json().get("sid"), "to": to}

@@ -64,6 +64,9 @@ Earlier SIH attempts at this problem statement informed the design:
 Saathi combines their strongest ideas and adds several things those projects did not show: real IVR/DTMF and WhatsApp channels, RPL and bridge-course detection, scheme matching, perspective planning and placement tracking.
 For production speech, [AI4Bharat](https://ai4bharat.iitm.ac.in/) IndicConformer/IndicTTS and Bhashini are the natural open models to plug in.
 
+## Deploy
+See **[DEPLOY.md](DEPLOY.md)**: an HTTPS tunnel from your laptop, one-click Render (`render.yaml`), and the Twilio IVR ("Call me") and WhatsApp sandbox demos.
+
 ## Run it
 
 Requires **Python 3.10+** (macOS ships 3.9 - install 3.12 from python.org or `brew install python@3.12`).

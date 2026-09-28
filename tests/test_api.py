@@ -103,7 +103,7 @@ def test_admin_workflow(client):
     s = client.get("/api/admin/stats", headers=ADMIN).json()
     assert s["beneficiaries"] == 21 and sum(s["funnel"].values()) > 0
     items = client.get("/api/admin/beneficiaries?q=Ramesh", headers=ADMIN).json()["items"]
-    bid = items[0]["id"]
+    bid = next(b["id"] for b in items if b["channel"] == "web")  # demo seed may also contain a "Ramesh"
     d = client.get(f"/api/admin/beneficiaries/{bid}", headers=ADMIN).json()
     assert d["transcript"] and d["recommendations"]
     e = client.post("/api/admin/enrollments", headers=ADMIN,
@@ -155,3 +155,33 @@ def test_ai_contribution_reported(client, monkeypatch):
     assert r["ai"]["called"] and r["ai"]["fields"] == {}          # rules understood "8th"
     r = client.post(f"/api/sessions/{sid}/messages", json={"text": "ghar mein mitti ka kaam"}).json()
     assert r["ai"] == {"called": True, "fields": {"family_occupation": "pottery"}, "model": "gemini-x"}
+
+
+def test_twilio_signature_enforced(client, monkeypatch):
+    from app.routers.channels import twilio_signature
+    monkeypatch.setattr(settings, "twilio_token", "tok123")
+    monkeypatch.setattr(settings, "twilio_validate", True)
+    monkeypatch.setattr(settings, "public_base_url", "https://saathi.example.org")
+    form = {"CallSid": "CA9", "From": "+911234"}
+    assert client.post("/ivr/voice", data=form).status_code == 403
+    sig = twilio_signature("https://saathi.example.org/ivr/voice", form, "tok123")
+    ok = client.post("/ivr/voice", data=form, headers={"X-Twilio-Signature": sig})
+    assert ok.status_code == 200 and "<Gather" in ok.text
+    assert client.post("/whatsapp/webhook", data={"From": "x", "Body": "hi"}, headers={"X-Twilio-Signature": "bad"}).status_code == 403
+
+
+def test_call_me_requires_config(client):
+    assert client.post("/api/admin/ivr/call-me", json={"to": "9876543210"}).status_code == 401
+    r = client.post("/api/admin/ivr/call-me", headers=ADMIN, json={"to": "9876543210"})
+    assert r.status_code == 400 and "TWILIO_ACCOUNT_SID" in r.json()["detail"]
+
+
+def test_production_refuses_default_admin_token(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    monkeypatch.setattr(settings, "production", True)
+    monkeypatch.setattr(settings, "admin_token", "change-me")
+    import pytest
+    with pytest.raises(RuntimeError):
+        with TestClient(app):
+            pass

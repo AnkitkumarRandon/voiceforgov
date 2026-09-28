@@ -1,0 +1,25 @@
+# One-click deploy on Render (Blueprint). Free plan: sleeps after ~15 min idle and the SQLite
+# database is reset on each deploy/restart - fine for demos; use a paid disk or Postgres for pilots.
+services:
+  - type: web
+    name: aajeevika-saathi
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: ADMIN_TOKEN
+        generateValue: true          # shown in Render dashboard > Environment
+      - key: DB_PATH
+        value: /tmp/aajeevika.db
+      - key: GEMINI_API_KEYS
+        sync: false                  # paste your keys (comma separated) in the dashboard
+      - key: PUBLIC_BASE_URL
+        sync: false                  # e.g. https://aajeevika-saathi.onrender.com
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_VOICE_FROM
+        sync: false

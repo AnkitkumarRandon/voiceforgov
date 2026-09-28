@@ -274,6 +274,13 @@
     Object.assign(document.createElement("a"), { href: url, download: "beneficiaries.csv" }).click();
     URL.revokeObjectURL(url);
   });
+  $("callForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api("/api/admin/ivr/call-me", { method: "POST", body: JSON.stringify({ to: $("callTo").value }) });
+      alert(`Calling ${r.to} - answer to hear Aajeevika Saathi.`);
+    } catch (err) { alert(`Could not place the call: ${err.message}`); }
+  });
   $("seedBtn").addEventListener("click", async () => { await api("/api/admin/seed-demo?n=60", { method: "POST" }); render(); });
   if (token) enter();
 })();

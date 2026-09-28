@@ -16,6 +16,8 @@ log = logging.getLogger("aajeevika")
 @asynccontextmanager
 async def lifespan(_app):
     db.init_db()
+    if settings.production and settings.admin_token in ("change-me", "", "secret"):
+        raise RuntimeError("Set a strong ADMIN_TOKEN before running with APP_ENV=production")
     if settings.admin_token == "change-me":
         log.warning("ADMIN_TOKEN is the default 'change-me' - set it before deploying.")
     log.info("Gemini understanding: %s", f"on ({len(settings.gemini_keys)} key(s), models {settings.gemini_models})"

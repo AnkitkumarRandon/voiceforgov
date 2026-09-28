@@ -45,6 +45,11 @@ class Settings:
         # Optional: sender for automatic follow-ups ("+1415..." for SMS or "whatsapp:+1415..." for WhatsApp)
         self.twilio_from = os.getenv("TWILIO_FROM", "")
         self.public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+        # Caller ID for outbound IVR demo calls ("Call me"), e.g. your Twilio trial number
+        self.twilio_voice_from = os.getenv("TWILIO_VOICE_FROM", "")
+        # Reject webhook calls without a valid X-Twilio-Signature (on when TWILIO_AUTH_TOKEN is set)
+        self.twilio_validate = bool(self.twilio_token) and os.getenv("TWILIO_VALIDATE", "1") != "0"
+        self.production = os.getenv("APP_ENV", "").lower() == "production"
 
 
 settings = Settings()
