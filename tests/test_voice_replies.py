@@ -112,3 +112,27 @@ def test_slow_voice_falls_back_to_text(client, twilio_env, monkeypatch):
     monkeypatch.setattr(tts, "synthesize", lambda *a, **k: threading.Event().wait(1) and "0" * 32)
     client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
     assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1], twilio_env
+
+
+def test_sarvam_falls_back_to_v2_speaker_on_400(tts_env, monkeypatch):
+    import io
+    import wave
+
+    import httpx
+
+    monkeypatch.setattr(settings, "sarvam_api_key", "sk")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(24000), w.writeframes(PCM)
+    tried = []
+
+    def fake_post(url, **kw):
+        tried.append((kw["json"]["model"], kw["json"]["speaker"]))
+        req = httpx.Request("POST", url)
+        if len(tried) == 1:
+            return httpx.Response(400, json={"error": {"message": "speaker not valid"}}, request=req)
+        return httpx.Response(200, json={"audios": [base64.b64encode(buf.getvalue()).decode()]}, request=req)
+
+    monkeypatch.setattr(tts.httpx, "post", fake_post)
+    assert tts._sarvam("नमस्ते", "hi") == PCM
+    assert tried == [("bulbul:v3", "priya"), ("bulbul:v2", "anushka")]

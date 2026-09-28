@@ -40,6 +40,8 @@ class Settings:
         self.gemini_models = _split(os.getenv("GEMINI_MODELS", "gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash"))
         self.llm_enabled = bool(self.gemini_keys) and os.getenv("LLM_DISABLED", "") != "1"
         self.sarvam_api_key = os.getenv("SARVAM_API_KEY", "")
+        self.sarvam_tts_model = os.getenv("SARVAM_TTS_MODEL", "bulbul:v3")
+        self.sarvam_tts_speaker = os.getenv("SARVAM_TTS_SPEAKER", "priya")
         # Spoken replies (WhatsApp voice notes): Gemini TTS models/voice, cache dir, reply mode
         self.gemini_tts_models = _split(os.getenv("GEMINI_TTS_MODELS", "gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts"))
         self.gemini_tts_voice = os.getenv("GEMINI_TTS_VOICE", "Kore")

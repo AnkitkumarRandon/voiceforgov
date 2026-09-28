@@ -63,22 +63,31 @@ def media_path(name: str) -> Path | None:
 # ------------------------------------------------------------ providers ----
 
 def _sarvam(text: str, lang: str) -> bytes | None:
+    """Tries SARVAM_TTS_MODEL/SPEAKER (default bulbul:v3 "priya"), then bulbul:v2 "anushka":
+    speakers are tied to a model version and Sarvam answers 400 for a mismatch."""
     if not settings.sarvam_api_key:
         return None
-    try:
-        r = httpx.post(SARVAM_TTS_URL, timeout=settings.tts_timeout, headers={"api-subscription-key": settings.sarvam_api_key},
-                       json={"text": text, "target_language_code": SARVAM_LANG.get(lang, "hi-IN"),
-                             "model": "bulbul:v2", "speaker": "anushka", "speech_sample_rate": RATE})
-        r.raise_for_status()
-        wav = base64.b64decode(r.json()["audios"][0])
-        with wave.open(io.BytesIO(wav)) as w:
-            if w.getframerate() != RATE or w.getsampwidth() != 2 or w.getnchannels() != 1:
-                log.warning("Sarvam TTS returned unexpected format; skipping")
-                return None
-            return w.readframes(w.getnframes())
-    except (httpx.HTTPError, KeyError, IndexError, ValueError, wave.Error) as e:
-        log.warning("Sarvam TTS failed: %s", e)
-        return None
+    attempts = [(settings.sarvam_tts_model, settings.sarvam_tts_speaker), ("bulbul:v2", "anushka")]
+    for model, speaker in dict.fromkeys(attempts):
+        try:
+            r = httpx.post(SARVAM_TTS_URL, timeout=settings.tts_timeout,
+                           headers={"api-subscription-key": settings.sarvam_api_key},
+                           json={"text": text, "target_language_code": SARVAM_LANG.get(lang, "hi-IN"),
+                                 "model": model, "speaker": speaker, "speech_sample_rate": RATE})
+            if r.status_code == 400:
+                log.warning("Sarvam TTS %s/%s rejected: %s", model, speaker, r.text[:300])
+                continue
+            r.raise_for_status()
+            wav = base64.b64decode(r.json()["audios"][0])
+            with wave.open(io.BytesIO(wav)) as w:
+                if w.getframerate() != RATE or w.getsampwidth() != 2 or w.getnchannels() != 1:
+                    log.warning("Sarvam TTS returned %s Hz / %s ch; skipping", w.getframerate(), w.getnchannels())
+                    return None
+                return w.readframes(w.getnframes())
+        except (httpx.HTTPError, KeyError, IndexError, ValueError, wave.Error) as e:
+            log.warning("Sarvam TTS failed: %s", e)
+            return None
+    return None
 
 
 def _gemini(text: str, lang: str) -> bytes | None:
