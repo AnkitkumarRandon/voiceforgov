@@ -23,7 +23,6 @@ from ..i18n import LANGS, UI, t
 
 router = APIRouter(tags=["channels"])
 log = logging.getLogger("aajeevika.channels")
-VOICE_BUDGET = 25   # seconds to wait for a voice note before replying with text instead
 _voice_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="voice")
 
 MAX_DTMF_OPTIONS = 9
@@ -196,10 +195,10 @@ def send_voice_reply(to: str, reply: dict) -> None:
     job = _voice_pool.submit(tts.synthesize, _spoken_segments(reply), reply.get("lang") or "hi")
     try:
         try:
-            name = job.result(timeout=VOICE_BUDGET)
+            name = job.result(timeout=settings.voice_wait)
         except FutureTimeout:
             # Keep going in the background: the audio is cached, so the same question is instant next time.
-            log.warning("Voice note not ready after %ss; sending text", VOICE_BUDGET)
+            log.warning("Voice note not ready after %ss; sending text", settings.voice_wait)
             name = None
         if not name:
             followups.twilio_send(to, full)

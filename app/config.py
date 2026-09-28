@@ -46,6 +46,9 @@ class Settings:
         self.tts_dir = os.getenv("TTS_DIR", str(Path(os.getenv("TMPDIR", "/tmp")) / "aajeevika_tts"))
         # voice = voice note (+ option list / results as text), voice+text = voice note and full text, text = text only
         self.whatsapp_reply_mode = os.getenv("WHATSAPP_REPLY_MODE", "voice").lower()
+        # Gemini TTS can be slow on the free tier: per-request timeout and how long to wait before sending text
+        self.tts_timeout = float(os.getenv("TTS_TIMEOUT", "35"))
+        self.voice_wait = float(os.getenv("VOICE_WAIT_SECONDS", "40"))
         self.twilio_sid = os.getenv("TWILIO_ACCOUNT_SID", "")
         self.twilio_token = os.getenv("TWILIO_AUTH_TOKEN", "")
         # Optional: sender for automatic follow-ups ("+1415..." for SMS or "whatsapp:+1415..." for WhatsApp)

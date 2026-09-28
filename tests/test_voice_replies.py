@@ -107,7 +107,7 @@ def test_language_menu_is_spoken_once(client, twilio_env):
 def test_slow_voice_falls_back_to_text(client, twilio_env, monkeypatch):
     import threading
 
-    monkeypatch.setattr(channels, "VOICE_BUDGET", 0.2)
+    monkeypatch.setattr(settings, "voice_wait", 0.2)
     # time.sleep is stubbed by the fixture, so block on an Event instead.
     monkeypatch.setattr(tts, "synthesize", lambda *a, **k: threading.Event().wait(1) and "0" * 32)
     client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
