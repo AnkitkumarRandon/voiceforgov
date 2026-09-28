@@ -184,6 +184,9 @@ def twilio_send(to: str, body: str | None = None, media_url: str | None = None) 
         data["MediaUrl"] = media_url
     r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_sid}/Messages.json",
                    auth=(settings.twilio_sid, settings.twilio_token), timeout=20, data=data)
+    if r.status_code >= 400:
+        # Twilio explains the problem in JSON: {"code": 21606, "message": "...", "more_info": "..."}
+        log.warning("Twilio rejected message from %s: %s", settings.twilio_from, r.text[:400])
     r.raise_for_status()
 
 

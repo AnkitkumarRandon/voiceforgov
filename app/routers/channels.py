@@ -194,27 +194,27 @@ def send_voice_reply(to: str, reply: dict) -> None:
     started = time.monotonic()
     job = _voice_pool.submit(tts.synthesize, _spoken_segments(reply), reply.get("lang") or "hi")
     try:
+        name = job.result(timeout=settings.voice_wait)
+    except FutureTimeout:
+        # Keep going in the background: the audio is cached, so the same question is instant next time.
+        log.warning("Voice note not ready after %ss; sending text", settings.voice_wait)
+        name = None
+    if name:
         try:
-            name = job.result(timeout=settings.voice_wait)
-        except FutureTimeout:
-            # Keep going in the background: the audio is cached, so the same question is instant next time.
-            log.warning("Voice note not ready after %ss; sending text", settings.voice_wait)
-            name = None
-        if not name:
-            followups.twilio_send(to, full)
-            log.info("WhatsApp text reply sent to ...%s", to[-4:])
+            followups.twilio_send(to, media_url=f"{settings.public_base_url}/media/tts/{name}.mp3")
+            log.info("WhatsApp voice reply sent to ...%s in %.1fs", to[-4:], time.monotonic() - started)
+            text = full if settings.whatsapp_reply_mode == "voice+text" or reply.get("done") else _options_text(reply)
+            if text:
+                time.sleep(1.5)  # let the voice note arrive first
+                followups.twilio_send(to, text)
             return
-        followups.twilio_send(to, media_url=f"{settings.public_base_url}/media/tts/{name}.mp3")
-        log.info("WhatsApp voice reply sent to ...%s in %.1fs", to[-4:], time.monotonic() - started)
-        if settings.whatsapp_reply_mode == "voice+text" or reply.get("done"):
-            text = full
-        else:
-            text = _options_text(reply)
-        if text:
-            time.sleep(1.5)  # let the voice note arrive first
-            followups.twilio_send(to, text)
+        except httpx.HTTPError as e:
+            log.warning("WhatsApp voice reply to ...%s failed (%s); sending text instead", to[-4:], e)
+    try:
+        followups.twilio_send(to, full)
+        log.info("WhatsApp text reply sent to ...%s", to[-4:])
     except httpx.HTTPError as e:
-        log.warning("WhatsApp voice reply to %s failed: %s", to[-4:], e)
+        log.warning("WhatsApp text reply to ...%s failed: %s", to[-4:], e)
 
 
 @router.get("/media/tts/{fname}", include_in_schema=False)

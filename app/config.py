@@ -54,7 +54,8 @@ class Settings:
         self.twilio_sid = os.getenv("TWILIO_ACCOUNT_SID", "")
         self.twilio_token = os.getenv("TWILIO_AUTH_TOKEN", "")
         # Optional: sender for automatic follow-ups ("+1415..." for SMS or "whatsapp:+1415..." for WhatsApp)
-        self.twilio_from = os.getenv("TWILIO_FROM", "")
+        # Spaces/dashes are removed ("whatsapp: +1 415-523-8886" -> "whatsapp:+14155238886")
+        self.twilio_from = re.sub(r"[\s\-()]", "", os.getenv("TWILIO_FROM", ""))
         self.public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
         # Caller ID for outbound IVR demo calls ("Call me"), e.g. your Twilio trial number
         self.twilio_voice_from = os.getenv("TWILIO_VOICE_FROM", "")

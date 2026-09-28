@@ -136,3 +136,26 @@ def test_sarvam_falls_back_to_v2_speaker_on_400(tts_env, monkeypatch):
     monkeypatch.setattr(tts.httpx, "post", fake_post)
     assert tts._sarvam("नमस्ते", "hi") == PCM
     assert tried == [("bulbul:v3", "priya"), ("bulbul:v2", "anushka")]
+
+
+def test_twilio_rejecting_voice_note_still_sends_text(client, twilio_env, monkeypatch):
+    import httpx
+
+    sent = []
+
+    def picky_send(to, body=None, media_url=None):
+        if media_url:
+            raise httpx.HTTPStatusError("400", request=httpx.Request("POST", "https://api.twilio.com"),
+                                        response=httpx.Response(400))
+        sent.append(body)
+
+    monkeypatch.setattr(followups, "twilio_send", picky_send)
+    client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000014", "Body": "hi"})
+    assert len(sent) == 1 and "1." in sent[0]
+
+
+def test_twilio_from_spaces_are_removed(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("TWILIO_FROM", "whatsapp: +1 415-523-8886")
+    assert Settings().twilio_from == "whatsapp:+14155238886"
