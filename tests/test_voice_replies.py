@@ -95,3 +95,19 @@ def test_gemini_transcribes_voice_note(monkeypatch):
     monkeypatch.setattr(llm, "generate", fake_generate)
     assert speech.transcribe(b"OggS...", "audio/ogg; codecs=opus", "hi") == "मेरा नाम सुनीता है"
     assert seen["mime"] == "audio/ogg"
+
+
+def test_language_menu_is_spoken_once(client, twilio_env):
+    from app.routers.channels import _converse, _spoken_segments
+
+    segs = _spoken_segments(_converse("whatsapp", "+919900000012", "hi"))
+    assert sum(s.count("English") for s in segs) == 1
+
+
+def test_slow_voice_falls_back_to_text(client, twilio_env, monkeypatch):
+    import time as _time
+
+    monkeypatch.setattr(channels, "VOICE_BUDGET", 0.2)
+    monkeypatch.setattr(tts, "synthesize", lambda *a, **k: _time.sleep(1) or "0" * 32)
+    client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
+    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1]

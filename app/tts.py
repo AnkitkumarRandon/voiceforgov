@@ -17,6 +17,7 @@ import logging
 import re
 import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -34,6 +35,8 @@ MAX_TOTAL_CHARS = 1200
 PAUSE = b"\x00\x00" * (RATE * 4 // 10)   # 0.4 s of silence between segments
 KEEP_SECONDS = 2 * 24 * 3600
 NAME_RE = re.compile(r"^[0-9a-f]{32}$")
+CALL_TIMEOUT = 20          # seconds per TTS request; slow calls fall back to text
+_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tts")
 
 
 def available() -> bool:
@@ -64,7 +67,7 @@ def _sarvam(text: str, lang: str) -> bytes | None:
     if not settings.sarvam_api_key:
         return None
     try:
-        r = httpx.post(SARVAM_TTS_URL, timeout=30, headers={"api-subscription-key": settings.sarvam_api_key},
+        r = httpx.post(SARVAM_TTS_URL, timeout=CALL_TIMEOUT, headers={"api-subscription-key": settings.sarvam_api_key},
                        json={"text": text, "target_language_code": SARVAM_LANG.get(lang, "hi-IN"),
                              "model": "bulbul:v2", "speaker": "anushka", "speech_sample_rate": RATE})
         r.raise_for_status()
@@ -88,7 +91,7 @@ def _gemini(text: str, lang: str) -> bytes | None:
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": settings.gemini_tts_voice}}}},
     }
     try:
-        resp = llm.generate(body, timeout=45, models=settings.gemini_tts_models)
+        resp = llm.generate(body, timeout=CALL_TIMEOUT, models=settings.gemini_tts_models)
     except llm.GeminiUnavailable as e:
         log.warning("Gemini TTS unavailable: %s", e)
         return None
@@ -161,12 +164,9 @@ def synthesize(segments: list[str], lang: str) -> str | None:
     name = _name("mp3", lang, *parts)
     if media_path(name):
         return name
-    pcm = []
-    for s in parts:
-        seg = _segment_pcm(s, lang)
-        if not seg:
-            return None
-        pcm.append(seg)
+    pcm = list(_pool.map(lambda s: _segment_pcm(s, lang), parts))  # segments in parallel
+    if not all(pcm):
+        return None
     try:
         audio = _mp3(PAUSE.join(pcm))
     except Exception as e:  # noqa: BLE001 - encoder problems must not break the chat

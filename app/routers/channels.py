@@ -7,6 +7,8 @@ import hashlib
 import hmac
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from xml.sax.saxutils import escape
 
 import httpx
@@ -21,6 +23,8 @@ from ..i18n import LANGS, UI, t
 
 router = APIRouter(tags=["channels"])
 log = logging.getLogger("aajeevika.channels")
+VOICE_BUDGET = 25   # seconds to wait for a voice note before replying with text instead
+_voice_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="voice")
 
 MAX_DTMF_OPTIONS = 9
 
@@ -170,7 +174,8 @@ def _spoken_segments(reply: dict) -> list[str]:
     """What the voice note says: every message, then the options read out as a list."""
     segs = [m for m in reply["messages"] if m.strip()]
     q = reply.get("question")
-    if q and q.get("options"):
+    listed = q and q["slot"] == "_lang" and any("1." in m for m in reply["messages"])
+    if q and q.get("options") and not listed:
         opts = [f"{i + 1}, {o['label']}." for i, o in enumerate(q["options"])]
         if q.get("optional") and q["slot"] != "_lang":
             opts.append(f"0, {t(UI, 'skip', reply['lang'])}.")
@@ -187,12 +192,21 @@ def send_voice_reply(to: str, reply: dict) -> None:
     """Runs after the webhook has answered: speak the reply as a WhatsApp voice note, then send the
     text the listener needs (option numbers to tap, or the full results). Falls back to text only."""
     full = render_text(reply)
+    started = time.monotonic()
+    job = _voice_pool.submit(tts.synthesize, _spoken_segments(reply), reply.get("lang") or "hi")
     try:
-        name = tts.synthesize(_spoken_segments(reply), reply.get("lang") or "hi")
+        try:
+            name = job.result(timeout=VOICE_BUDGET)
+        except FutureTimeout:
+            # Keep going in the background: the audio is cached, so the same question is instant next time.
+            log.warning("Voice note not ready after %ss; sending text", VOICE_BUDGET)
+            name = None
         if not name:
             followups.twilio_send(to, full)
+            log.info("WhatsApp text reply sent to ...%s", to[-4:])
             return
         followups.twilio_send(to, media_url=f"{settings.public_base_url}/media/tts/{name}.mp3")
+        log.info("WhatsApp voice reply sent to ...%s in %.1fs", to[-4:], time.monotonic() - started)
         if settings.whatsapp_reply_mode == "voice+text" or reply.get("done"):
             text = full
         else:
