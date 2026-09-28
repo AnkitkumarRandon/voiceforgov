@@ -81,10 +81,12 @@ For a real rollout, an Indian virtual number (Twilio needs regulatory documents;
 2. In the sandbox settings set **"When a message comes in"** to `https://your-https-address/whatsapp/webhook` (POST).
 3. Send "hi" to the sandbox number: pick a language and answer with option numbers or text.
    People can also answer with **voice notes**; Gemini (or Sarvam, if `SARVAM_API_KEY` is set) turns them into text.
-4. **Saathi answers with voice notes** when `TWILIO_FROM=whatsapp:+14155238886` (your sandbox number) and `PUBLIC_BASE_URL`
-   are set. Each reply is spoken in the person's language, followed by the option numbers as text to tap.
-   Set `WHATSAPP_REPLY_MODE=voice+text` to also get the full text, or `text` for text only.
-   Speech uses Gemini TTS with your `GEMINI_API_KEYS`. If its free limit is used up, replies fall back to text automatically.
+4. **Saathi answers with voice notes** when `PUBLIC_BASE_URL` is set. Each reply is spoken in the person's language,
+   followed by the option numbers as text to tap. The voice note is part of the webhook reply, so it also works on
+   Twilio trial accounts (which may not send media through the REST API).
+   Speech uses Sarvam (`SARVAM_API_KEY`, recommended: 1-3 s) or Gemini TTS (often too slow for Twilio's 15 s limit).
+   If the audio is not ready in time (`VOICE_WAIT_SECONDS`, default 11) the reply is text; the audio is cached, so that
+   question is spoken next time. `WHATSAPP_REPLY_MODE=voice+text` also sends the full text, `text` turns voice off.
 
 ## Security when public
 * Twilio webhooks are **signature-checked** whenever `TWILIO_AUTH_TOKEN` is set. `PUBLIC_BASE_URL` must be exactly the address Twilio calls, or requests are rejected with 403.

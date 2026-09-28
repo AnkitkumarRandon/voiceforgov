@@ -64,23 +64,21 @@ def twilio_env(tts_env, monkeypatch):
 
 def test_webhook_replies_with_voice_note_then_options(client, twilio_env):
     res = client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000009", "Body": "hi"})
-    assert res.status_code == 200 and "<Message>" not in res.text
-    (to1, body1, media), (to2, body2, _) = twilio_env
-    assert to1 == to2 == "whatsapp:+919900000009"
-    assert body1 is None and media.startswith("https://saathi.example.org/media/tts/") and media.endswith(".mp3")
-    assert body2 and "1." in body2  # the language menu as tappable numbers
+    assert res.status_code == 200 and not twilio_env  # answered in TwiML, no REST sends (trial-safe)
+    assert "<Media>https://saathi.example.org/media/tts/" in res.text and ".mp3</Media>" in res.text
+    assert res.text.index("<Media>") < res.text.index("1. English")  # voice note first, then tappable numbers
 
 
 def test_webhook_falls_back_to_text_when_tts_fails(client, twilio_env, monkeypatch):
     monkeypatch.setattr(llm, "generate", lambda *a, **k: (_ for _ in ()).throw(llm.GeminiUnavailable("quota")))
-    client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000010", "Body": "hi"})
-    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1], twilio_env
+    res = client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000010", "Body": "hi"})
+    assert "<Media>" not in res.text and "1. English" in res.text
 
 
 def test_text_mode_keeps_twiml_reply(client, twilio_env, monkeypatch):
     monkeypatch.setattr(settings, "whatsapp_reply_mode", "text")
     res = client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000011", "Body": "hi"})
-    assert "<Message>" in res.text and not twilio_env
+    assert "<Message>" in res.text and "<Media>" not in res.text
 
 
 def test_gemini_transcribes_voice_note(monkeypatch):
@@ -109,9 +107,9 @@ def test_slow_voice_falls_back_to_text(client, twilio_env, monkeypatch):
 
     monkeypatch.setattr(settings, "voice_wait", 0.2)
     # time.sleep is stubbed by the fixture, so block on an Event instead.
-    monkeypatch.setattr(tts, "synthesize", lambda *a, **k: threading.Event().wait(1) and "0" * 32)
-    client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
-    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1], twilio_env
+    monkeypatch.setattr(tts, "synthesize", lambda *a, **k: threading.Event().wait(1.5) or "0" * 32)
+    res = client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
+    assert "<Media>" not in res.text and "1. English" in res.text
 
 
 def test_sarvam_falls_back_to_v2_speaker_on_400(tts_env, monkeypatch):
@@ -136,22 +134,6 @@ def test_sarvam_falls_back_to_v2_speaker_on_400(tts_env, monkeypatch):
     monkeypatch.setattr(tts.httpx, "post", fake_post)
     assert tts._sarvam("नमस्ते", "hi") == PCM
     assert tried == [("bulbul:v3", "priya"), ("bulbul:v2", "anushka")]
-
-
-def test_twilio_rejecting_voice_note_still_sends_text(client, twilio_env, monkeypatch):
-    import httpx
-
-    sent = []
-
-    def picky_send(to, body=None, media_url=None):
-        if media_url:
-            raise httpx.HTTPStatusError("400", request=httpx.Request("POST", "https://api.twilio.com"),
-                                        response=httpx.Response(400))
-        sent.append(body)
-
-    monkeypatch.setattr(followups, "twilio_send", picky_send)
-    client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000014", "Body": "hi"})
-    assert len(sent) == 1 and "1." in sent[0]
 
 
 def test_twilio_from_spaces_are_removed(monkeypatch):

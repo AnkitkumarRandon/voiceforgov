@@ -12,7 +12,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from xml.sax.saxutils import escape
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
@@ -183,38 +183,29 @@ def _spoken_segments(reply: dict) -> list[str]:
 
 
 def voice_replies_on() -> bool:
-    return (settings.whatsapp_reply_mode in ("voice", "voice+text") and followups.twilio_ready()
-            and settings.twilio_from.startswith("whatsapp:") and bool(settings.public_base_url) and tts.available())
+    return (settings.whatsapp_reply_mode in ("voice", "voice+text") and bool(settings.public_base_url)
+            and tts.available())
 
 
-def send_voice_reply(to: str, reply: dict) -> None:
-    """Runs after the webhook has answered: speak the reply as a WhatsApp voice note, then send the
-    text the listener needs (option numbers to tap, or the full results). Falls back to text only."""
-    full = render_text(reply)
-    started = time.monotonic()
+def _voice_twiml(reply: dict, deadline: float) -> str | None:
+    """Speak the reply and return TwiML with the voice note plus the text the listener needs, or None
+    when the audio is not ready before the deadline. Twilio waits ~15 s for the webhook, and replying
+    in the webhook (not via the REST API) also works on trial accounts, which may not send media."""
     job = _voice_pool.submit(tts.synthesize, _spoken_segments(reply), reply.get("lang") or "hi")
     try:
-        name = job.result(timeout=settings.voice_wait)
+        name = job.result(timeout=max(1.0, deadline - time.monotonic()))
     except FutureTimeout:
-        # Keep going in the background: the audio is cached, so the same question is instant next time.
-        log.warning("Voice note not ready after %ss; sending text", settings.voice_wait)
-        name = None
-    if name:
-        try:
-            followups.twilio_send(to, media_url=f"{settings.public_base_url}/media/tts/{name}.mp3")
-            log.info("WhatsApp voice reply sent to ...%s in %.1fs", to[-4:], time.monotonic() - started)
-            text = full if settings.whatsapp_reply_mode == "voice+text" or reply.get("done") else _options_text(reply)
-            if text:
-                time.sleep(1.5)  # let the voice note arrive first
-                followups.twilio_send(to, text)
-            return
-        except httpx.HTTPError as e:
-            log.warning("WhatsApp voice reply to ...%s failed (%s); sending text instead", to[-4:], e)
-    try:
-        followups.twilio_send(to, full)
-        log.info("WhatsApp text reply sent to ...%s", to[-4:])
-    except httpx.HTTPError as e:
-        log.warning("WhatsApp text reply to ...%s failed: %s", to[-4:], e)
+        # Synthesis keeps running: the audio is cached, so this question is instant next time.
+        log.warning("Voice note not ready in time; replying with text")
+        return None
+    if not name:
+        return None
+    url = f"{settings.public_base_url}/media/tts/{name}.mp3"
+    text = render_text(reply) if settings.whatsapp_reply_mode == "voice+text" or reply.get("done") else _options_text(reply)
+    out = f"<Message><Media>{escape(url)}</Media></Message>"
+    if text:
+        out += f"<Message>{escape(text)}</Message>"
+    return out
 
 
 @router.get("/media/tts/{fname}", include_in_schema=False)
@@ -226,7 +217,8 @@ def tts_media(fname: str):
 
 
 @router.post("/whatsapp/webhook")
-async def whatsapp_webhook(request: Request, background: BackgroundTasks, form: dict = Depends(_form_checked)):
+async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)):
+    started = time.monotonic()
     raw_from = form.get("From") or ""
     sender = raw_from.replace("whatsapp:", "")
     text = (form.get("Body") or "").strip()
@@ -241,9 +233,10 @@ async def whatsapp_webhook(request: Request, background: BackgroundTasks, form: 
             return _twiml(f"<Message>{escape(msg)}</Message>")
     reply = await run_in_threadpool(_converse, "whatsapp", sender, text)
     if voice_replies_on() and raw_from.startswith("whatsapp:"):
-        # Speech synthesis can take several seconds; Twilio waits only ~15 s, so reply out of band.
-        background.add_task(send_voice_reply, raw_from, reply)
-        return _twiml("")
+        voice = await run_in_threadpool(_voice_twiml, reply, started + min(settings.voice_wait, 12.0))
+        if voice:
+            log.info("WhatsApp voice reply to ...%s in %.1fs", raw_from[-4:], time.monotonic() - started)
+            return _twiml(voice)
     return _twiml(f"<Message>{escape(render_text(reply))}</Message>")
 
 
