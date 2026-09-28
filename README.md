@@ -19,7 +19,7 @@ and to plan training batches.
 | AI/ML profiling & recommendation | An explainable hybrid recommender (see below) over 50 NSQF qualifications. It outputs a score breakdown, reasons in the user's language, skill gaps, foundation gaps, RPL eligibility and bridge-course flags. |
 | Region-specific opportunities | A state × sector demand index weights the ranking, and training centres are matched by state and district. |
 | IVR for feature phones | `/ivr/voice` and `/ivr/gather` return TwiML. There is a DTMF language menu, "press 1 for…" options, speech input, keypad age entry, 0 to skip, and a repeat on silence. |
-| WhatsApp voice notes | `/whatsapp/webhook` (Twilio format) takes text or voice notes (transcribed by Sarvam STT) and replies with numbered options. |
+| WhatsApp voice notes | `/whatsapp/webhook` (Twilio format) takes text or voice notes (transcribed by Gemini or Sarvam) and **answers with voice notes** in the person's language (Gemini/Sarvam TTS), plus the option numbers as text. Falls back to text if speech fails. |
 | Kiosk / lightweight mobile | A ~15 KB vanilla-JS PWA with offline app shell. `/?kiosk=1` gives large text and auto-reset. |
 | GIA issues: road map & planning | **Perspective plan**: district-wise training need from recommendations, suggested batches, and gaps where no training partner exists. |
 | GIA issues: placement after skilling | Enrolment pipeline (interested → enrolled → in training → completed / dropped → placed / self-employed), with employer and income. The dashboard shows placement and dropout rates. |
@@ -54,7 +54,7 @@ The "mitti" (earth) visual language: handmade-paper cream, terracotta, turmeric,
 * `app/recommender.py` is the explainable scorer:
   `interest 35 + family/traditional occupation 15 + regional demand 20 + self/wage fit 10 + mobility 10 + education/NSQF-level fit 10`.
   Physical constraints and minimum age are hard filters. Education below the minimum is kept but flagged "bridge course". Results are capped at 2 per sector for diversity.
-* `app/speech.py` does server STT (Sarvam `saarika`) for WhatsApp voice notes and browsers without Web Speech. It is isolated so Bhashini or AI4Bharat IndicConformer can be swapped in.
+* `app/speech.py` does server STT (Sarvam `saarika`, else Gemini audio) for WhatsApp voice notes and browsers without Web Speech. `app/tts.py` speaks WhatsApp replies (Sarvam `bulbul`, else Gemini TTS), caches each spoken segment and encodes MP3 with `lameenc`. It is isolated so Bhashini or AI4Bharat IndicConformer can be swapped in.
 
 ### Prior work reviewed
 Earlier SIH attempts at this problem statement informed the design:
@@ -82,7 +82,7 @@ ADMIN_TOKEN=secret uvicorn app.main:app --reload
 
 Docker: `docker build -t saathi . && docker run -p 8000:8000 -e ADMIN_TOKEN=secret -v saathi:/data saathi`
 
-Tests: `pytest` (31 tests cover NLU, i18n completeness, the recommender, web/WhatsApp/IVR flows, admin and the Gemini key rotation).
+Tests: `pytest` (77 tests cover NLU, i18n completeness, the recommender, web/WhatsApp/IVR flows, admin and the Gemini key rotation).
 
 ### Configuration
 Copy `.env.example` to `.env` and fill it in; the app reads `.env` automatically.
@@ -95,8 +95,9 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 | `DB_PATH` | SQLite file |
 | `GEMINI_API_KEYS` | Optional: one or more Gemini keys, comma-separated (or `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, …). Keys rotate automatically when a limit is hit |
 | `GEMINI_MODELS` | Models tried in order (default `gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash`; quotas are per model, so the next model is used when every key is limited or overloaded on one) |
-| `SARVAM_API_KEY` | Optional: server speech-to-text for WhatsApp voice notes |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media |
+| `SARVAM_API_KEY` | Optional: Indic speech-to-text and text-to-speech (otherwise Gemini is used) |
+| `WHATSAPP_REPLY_MODE` | `voice` (default: voice note + option numbers), `voice+text`, or `text` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media, send voice-note replies and follow-ups |
 | `PUBLIC_BASE_URL` | Absolute callback URLs for IVR |
 
 ### Connecting channels

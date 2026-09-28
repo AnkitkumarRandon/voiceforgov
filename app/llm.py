@@ -119,15 +119,16 @@ def _retry_seconds(resp: httpx.Response) -> float:
     return float(ra) if ra and ra.isdigit() else DEFAULT_COOLDOWN
 
 
-def generate(body: dict, timeout: float = 20.0) -> dict:
+def generate(body: dict, timeout: float = 20.0, models: list[str] | None = None) -> dict:
     """POST generateContent, rotating across keys, then models. Raises GeminiUnavailable.
 
     For each model in GEMINI_MODELS: try every ready key; 429 cools that key for that model,
     5xx/overload moves to the next key, 401/403/invalid disables the key, 404 skips the model.
-    If no key succeeds on a model, the next model is tried (it has separate quota)."""
+    If no key succeeds on a model, the next model is tried (it has separate quota).
+    `models` overrides GEMINI_MODELS (e.g. the text-to-speech models)."""
     if not settings.llm_enabled:
         raise GeminiUnavailable("no Gemini keys configured")
-    for model in settings.gemini_models:
+    for model in models or settings.gemini_models:
         for key in pool.candidates(model):
             try:
                 r = httpx.post(f"{API_ROOT}/models/{model}:generateContent", json=body, timeout=timeout,

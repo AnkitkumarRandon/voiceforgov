@@ -23,3 +23,7 @@ services:
         sync: false
       - key: TWILIO_VOICE_FROM
         sync: false
+      - key: TWILIO_FROM
+        sync: false                  # whatsapp:+14155238886 (sandbox) - needed for voice-note replies
+      - key: WHATSAPP_REPLY_MODE
+        value: voice

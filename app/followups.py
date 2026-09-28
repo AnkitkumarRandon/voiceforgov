@@ -175,6 +175,18 @@ def twilio_ready() -> bool:
     return bool(settings.twilio_sid and settings.twilio_token and settings.twilio_from)
 
 
+def twilio_send(to: str, body: str | None = None, media_url: str | None = None) -> None:
+    """Send one SMS/WhatsApp message through Twilio's REST API. Raises httpx.HTTPError on failure."""
+    data = {"From": settings.twilio_from, "To": to}
+    if body:
+        data["Body"] = body
+    if media_url:
+        data["MediaUrl"] = media_url
+    r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_sid}/Messages.json",
+                   auth=(settings.twilio_sid, settings.twilio_token), timeout=20, data=data)
+    r.raise_for_status()
+
+
 def send_due_via_twilio(now: datetime | None = None) -> dict:
     """Send all due messages through Twilio (SMS, or WhatsApp if TWILIO_FROM starts with 'whatsapp:')."""
     if not twilio_ready():
@@ -187,10 +199,7 @@ def send_due_via_twilio(now: datetime | None = None) -> dict:
             continue
         to = f"{'whatsapp:' if wa else ''}+91{p}"
         try:
-            r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{settings.twilio_sid}/Messages.json",
-                           auth=(settings.twilio_sid, settings.twilio_token), timeout=20,
-                           data={"From": settings.twilio_from, "To": to, "Body": f["message"]})
-            r.raise_for_status()
+            twilio_send(to, f["message"])
             mark_sent(f["id"], "twilio-whatsapp" if wa else "twilio-sms")
             sent += 1
         except httpx.HTTPError as e:

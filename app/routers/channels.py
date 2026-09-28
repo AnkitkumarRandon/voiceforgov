@@ -5,19 +5,22 @@ JSON gateway for SMS/USSD/other WhatsApp BSPs. IVR and WhatsApp speak Twilio's w
 import base64
 import hashlib
 import hmac
+import logging
+import time
 from xml.sax.saxutils import escape
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, followups, interview, speech
+from .. import db, followups, interview, speech, tts
 from ..config import settings
 from ..i18n import LANGS, UI, t
 
 router = APIRouter(tags=["channels"])
+log = logging.getLogger("aajeevika.channels")
 
 MAX_DTMF_OPTIONS = 9
 
@@ -153,9 +156,66 @@ def _converse(channel: str, sender: str, text: str) -> dict:
     return interview.handle(session["id"], text)
 
 
+def _options_text(reply: dict) -> str:
+    q = reply.get("question")
+    if not q or not q.get("options"):
+        return ""
+    lines = [f"{i + 1}. {o['label']}" for i, o in enumerate(q["options"])]
+    if q.get("optional") and q["slot"] != "_lang":
+        lines.append(f"0. {t(UI, 'skip', reply['lang'])}")
+    return "\n".join(lines)
+
+
+def _spoken_segments(reply: dict) -> list[str]:
+    """What the voice note says: every message, then the options read out as a list."""
+    segs = [m for m in reply["messages"] if m.strip()]
+    q = reply.get("question")
+    if q and q.get("options"):
+        opts = [f"{i + 1}, {o['label']}." for i, o in enumerate(q["options"])]
+        if q.get("optional") and q["slot"] != "_lang":
+            opts.append(f"0, {t(UI, 'skip', reply['lang'])}.")
+        segs.append(" ".join(opts))
+    return segs
+
+
+def voice_replies_on() -> bool:
+    return (settings.whatsapp_reply_mode in ("voice", "voice+text") and followups.twilio_ready()
+            and settings.twilio_from.startswith("whatsapp:") and bool(settings.public_base_url) and tts.available())
+
+
+def send_voice_reply(to: str, reply: dict) -> None:
+    """Runs after the webhook has answered: speak the reply as a WhatsApp voice note, then send the
+    text the listener needs (option numbers to tap, or the full results). Falls back to text only."""
+    full = render_text(reply)
+    try:
+        name = tts.synthesize(_spoken_segments(reply), reply.get("lang") or "hi")
+        if not name:
+            followups.twilio_send(to, full)
+            return
+        followups.twilio_send(to, media_url=f"{settings.public_base_url}/media/tts/{name}.mp3")
+        if settings.whatsapp_reply_mode == "voice+text" or reply.get("done"):
+            text = full
+        else:
+            text = _options_text(reply)
+        if text:
+            time.sleep(1.5)  # let the voice note arrive first
+            followups.twilio_send(to, text)
+    except httpx.HTTPError as e:
+        log.warning("WhatsApp voice reply to %s failed: %s", to[-4:], e)
+
+
+@router.get("/media/tts/{fname}", include_in_schema=False)
+def tts_media(fname: str):
+    path = tts.media_path(fname.removesuffix(".mp3"))
+    if not path:
+        raise HTTPException(404)
+    return FileResponse(path, media_type="audio/mpeg")
+
+
 @router.post("/whatsapp/webhook")
-async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)):
-    sender = (form.get("From") or "").replace("whatsapp:", "")
+async def whatsapp_webhook(request: Request, background: BackgroundTasks, form: dict = Depends(_form_checked)):
+    raw_from = form.get("From") or ""
+    sender = raw_from.replace("whatsapp:", "")
     text = (form.get("Body") or "").strip()
     if int(form.get("NumMedia") or 0) > 0 and (form.get("MediaContentType0") or "").startswith("audio"):
         session = db.find_active_session("whatsapp", sender)
@@ -167,6 +227,10 @@ async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)
             msg = "Sorry, I could not understand the voice note. Please type your answer or send the option number."
             return _twiml(f"<Message>{escape(msg)}</Message>")
     reply = await run_in_threadpool(_converse, "whatsapp", sender, text)
+    if voice_replies_on() and raw_from.startswith("whatsapp:"):
+        # Speech synthesis can take several seconds; Twilio waits only ~15 s, so reply out of band.
+        background.add_task(send_voice_reply, raw_from, reply)
+        return _twiml("")
     return _twiml(f"<Message>{escape(render_text(reply))}</Message>")
 
 

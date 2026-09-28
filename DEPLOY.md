@@ -80,7 +80,11 @@ For a real rollout, an Indian virtual number (Twilio needs regulatory documents;
 1. Console → Messaging → **Try it out → Send a WhatsApp message**. Send the shown `join <code>` from your WhatsApp to the sandbox number.
 2. In the sandbox settings set **"When a message comes in"** to `https://your-https-address/whatsapp/webhook` (POST).
 3. Send "hi" to the sandbox number: pick a language and answer with option numbers or text.
-   Voice notes need `SARVAM_API_KEY` for speech-to-text; without it, answer by text.
+   People can also answer with **voice notes**; Gemini (or Sarvam, if `SARVAM_API_KEY` is set) turns them into text.
+4. **Saathi answers with voice notes** when `TWILIO_FROM=whatsapp:+14155238886` (your sandbox number) and `PUBLIC_BASE_URL`
+   are set. Each reply is spoken in the person's language, followed by the option numbers as text to tap.
+   Set `WHATSAPP_REPLY_MODE=voice+text` to also get the full text, or `text` for text only.
+   Speech uses Gemini TTS with your `GEMINI_API_KEYS`. If its free limit is used up, replies fall back to text automatically.
 
 ## Security when public
 * Twilio webhooks are **signature-checked** whenever `TWILIO_AUTH_TOKEN` is set. `PUBLIC_BASE_URL` must be exactly the address Twilio calls, or requests are rejected with 403.
