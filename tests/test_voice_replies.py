@@ -74,7 +74,7 @@ def test_webhook_replies_with_voice_note_then_options(client, twilio_env):
 def test_webhook_falls_back_to_text_when_tts_fails(client, twilio_env, monkeypatch):
     monkeypatch.setattr(llm, "generate", lambda *a, **k: (_ for _ in ()).throw(llm.GeminiUnavailable("quota")))
     client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000010", "Body": "hi"})
-    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1]
+    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1], twilio_env
 
 
 def test_text_mode_keeps_twiml_reply(client, twilio_env, monkeypatch):
@@ -105,9 +105,10 @@ def test_language_menu_is_spoken_once(client, twilio_env):
 
 
 def test_slow_voice_falls_back_to_text(client, twilio_env, monkeypatch):
-    import time as _time
+    import threading
 
     monkeypatch.setattr(channels, "VOICE_BUDGET", 0.2)
-    monkeypatch.setattr(tts, "synthesize", lambda *a, **k: _time.sleep(1) or "0" * 32)
+    # time.sleep is stubbed by the fixture, so block on an Event instead.
+    monkeypatch.setattr(tts, "synthesize", lambda *a, **k: threading.Event().wait(1) and "0" * 32)
     client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000013", "Body": "hi"})
-    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1]
+    assert len(twilio_env) == 1 and twilio_env[0][2] is None and "1." in twilio_env[0][1], twilio_env
