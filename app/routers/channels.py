@@ -25,7 +25,8 @@ router = APIRouter(tags=["channels"])
 log = logging.getLogger("aajeevika.channels")
 # Twilio waits ~15 s for a webhook answer. Gemini (understanding, speech-to-text) must be done by
 # THINK_BUDGET seconds after the request arrived; the rest is left for the voice note.
-THINK_BUDGET = 7.0
+THINK_BUDGET = 6.0
+VOICE_DEADLINE_MAX = 13.5
 _voice_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="voice")
 
 MAX_DTMF_OPTIONS = 9
@@ -178,11 +179,28 @@ def _spoken_segments(reply: dict) -> list[str]:
     q = reply.get("question")
     listed = q and q["slot"] == "_lang" and any("1." in m for m in reply["messages"])
     if q and q.get("options") and not listed:
-        opts = [f"{i + 1}, {o['label']}." for i, o in enumerate(q["options"])]
-        if q.get("optional") and q["slot"] != "_lang":
-            opts.append(f"0, {t(UI, 'skip', reply['lang'])}.")
-        segs.append(" ".join(opts))
+        segs.append(_spoken_options(q, reply["lang"]))
     return segs
+
+
+def _spoken_options(q: dict, lang: str) -> str:
+    opts = [f"{i + 1}, {o['label']}." for i, o in enumerate(q["options"])]
+    if q.get("optional") and q["slot"] != "_lang":
+        opts.append(f"0, {t(UI, 'skip', lang)}.")
+    return " ".join(opts)
+
+
+def warm_voice(lang: str) -> None:
+    """Once a language is known, prepare the voice for all its fixed questions and option lists."""
+    if not lang or lang not in LANGS:
+        return
+    segs = list(UI["ack"].get(lang, []))  # short standard acknowledgements, used on most turns
+    for slot in interview.SLOT_SPEC:
+        q = interview.question_payload(slot, lang)
+        segs.append(q["text"])
+        if q["options"]:
+            segs.append(_spoken_options(q, lang))
+    tts.warm(segs, lang, key=f"questions:{lang}")
 
 
 def voice_replies_on() -> bool:
@@ -237,7 +255,8 @@ async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)
             return _twiml(f"<Message>{escape(msg)}</Message>")
     reply = await run_in_threadpool(llm.run_with_deadline, started + THINK_BUDGET, _converse, "whatsapp", sender, text)
     if voice_replies_on() and raw_from.startswith("whatsapp:"):
-        voice = await run_in_threadpool(_voice_twiml, reply, started + min(settings.voice_wait, 12.0))
+        warm_voice(reply.get("lang") if reply.get("question") and reply["question"]["slot"] != "_lang" else None)
+        voice = await run_in_threadpool(_voice_twiml, reply, started + min(settings.voice_wait, VOICE_DEADLINE_MAX))
         if voice:
             log.info("WhatsApp voice reply to ...%s in %.1fs", raw_from[-4:], time.monotonic() - started)
             return _twiml(voice)

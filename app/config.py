@@ -51,7 +51,7 @@ class Settings:
         # Per-request TTS timeout (slow audio still finishes in the background and is cached), and how long
         # the WhatsApp webhook waits for the voice note before answering with text (Twilio allows ~15 s)
         self.tts_timeout = float(os.getenv("TTS_TIMEOUT", "35"))
-        self.voice_wait = float(os.getenv("VOICE_WAIT_SECONDS", "11"))
+        self.voice_wait = float(os.getenv("VOICE_WAIT_SECONDS", "13"))
         self.twilio_sid = os.getenv("TWILIO_ACCOUNT_SID", "")
         self.twilio_token = os.getenv("TWILIO_AUTH_TOKEN", "")
         # Optional: sender for automatic follow-ups ("+1415..." for SMS or "whatsapp:+1415..." for WhatsApp)

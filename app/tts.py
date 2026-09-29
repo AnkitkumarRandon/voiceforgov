@@ -36,6 +36,8 @@ PAUSE = b"\x00\x00" * (RATE * 4 // 10)   # 0.4 s of silence between segments
 KEEP_SECONDS = 2 * 24 * 3600
 NAME_RE = re.compile(r"^[0-9a-f]{32}$")
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tts")
+_warm_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tts-warm")  # gentle on the TTS API
+_warmed: set[str] = set()
 
 
 def available() -> bool:
@@ -154,6 +156,25 @@ def _cleanup() -> None:
                 p.unlink()
         except OSError:
             pass
+
+
+def warm(segments: list[str], lang: str, key: str) -> bool:
+    """Synthesise fixed segments (questions, option lists) in the background, once per key, so live
+    replies only need the short changing part. Only with Sarvam: it is fast and has no tight daily
+    cap, unlike Gemini TTS on the free tier. Returns True if warming was started."""
+    if not settings.sarvam_api_key or key in _warmed:
+        return False
+    _warmed.add(key)
+
+    def run():
+        for s in segments:
+            s = _shorten(s, MAX_SEGMENT_CHARS)
+            if s:
+                _segment_pcm(s, lang)
+        log.info("Voice cache warmed for %s (%d segments)", key, len(segments))
+
+    _warm_pool.submit(run)
+    return True
 
 
 def synthesize(segments: list[str], lang: str) -> str | None:

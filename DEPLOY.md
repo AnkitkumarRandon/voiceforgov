@@ -85,8 +85,9 @@ For a real rollout, an Indian virtual number (Twilio needs regulatory documents;
    followed by the option numbers as text to tap. The voice note is part of the webhook reply, so it also works on
    Twilio trial accounts (which may not send media through the REST API).
    Speech uses Sarvam (`SARVAM_API_KEY`, recommended: 1-3 s) or Gemini TTS (often too slow for Twilio's 15 s limit).
-   If the audio is not ready in time (`VOICE_WAIT_SECONDS`, default 11) the reply is text; the audio is cached, so that
-   question is spoken next time. `WHATSAPP_REPLY_MODE=voice+text` also sends the full text, `text` turns voice off.
+   If the audio is not ready in time (`VOICE_WAIT_SECONDS`, default 13) the reply is text; the audio is cached, so that
+   question is spoken next time. With Sarvam, the fixed questions of a language are prepared in the
+   background as soon as someone picks it, so later replies only need the short changing part. `WHATSAPP_REPLY_MODE=voice+text` also sends the full text, `text` turns voice off.
 
 ## Security when public
 * Twilio webhooks are **signature-checked** whenever `TWILIO_AUTH_TOKEN` is set. `PUBLIC_BASE_URL` must be exactly the address Twilio calls, or requests are rejected with 403.

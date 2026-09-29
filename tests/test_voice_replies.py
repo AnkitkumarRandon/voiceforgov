@@ -141,3 +141,31 @@ def test_twilio_from_spaces_are_removed(monkeypatch):
 
     monkeypatch.setenv("TWILIO_FROM", "whatsapp: +1 415-523-8886")
     assert Settings().twilio_from == "whatsapp:+14155238886"
+
+
+def test_prewarmed_segments_match_live_replies(client, twilio_env, monkeypatch):
+    """Warming must produce exactly the texts later replies speak, or the cache is never hit."""
+    warmed = {}
+    monkeypatch.setattr(tts, "warm", lambda segs, lang, key: warmed.setdefault(key, [tts._shorten(s, tts.MAX_SEGMENT_CHARS) for s in segs]))
+    from app.routers.channels import _converse, _spoken_segments, warm_voice
+
+    phone = "+919900000015"
+    _converse("whatsapp", phone, "hi")
+    reply = _converse("whatsapp", phone, "2")  # Hindi
+    warm_voice("hi")
+    live = [tts._shorten(s, tts.MAX_SEGMENT_CHARS) for s in _spoken_segments(reply)]
+    fixed = set(warmed["questions:hi"])
+    assert live and live[-1] in fixed  # the question (or its options) is ready in advance
+    _converse("whatsapp", phone, "सुनीता")
+    reply = _converse("whatsapp", phone, "24")  # rule-based ack + gender question + its options
+    live = [tts._shorten(s, tts.MAX_SEGMENT_CHARS) for s in _spoken_segments(reply)]
+    assert len(live) == 3 and all(s in fixed for s in live)  # nothing left to synthesise live
+
+
+def test_warm_runs_once_per_language_and_only_with_sarvam(tts_env, monkeypatch):
+    monkeypatch.setattr(tts, "_warmed", set())
+    assert tts.warm(["a"], "hi", "questions:hi") is False  # no Sarvam key: don't spend Gemini quota
+    monkeypatch.setattr(settings, "sarvam_api_key", "sk")
+    monkeypatch.setattr(tts, "_segment_pcm", lambda s, lang: PCM)
+    assert tts.warm(["a"], "hi", "questions:hi") is True
+    assert tts.warm(["a"], "hi", "questions:hi") is False
