@@ -169,3 +169,9 @@ def test_warm_runs_once_per_language_and_only_with_sarvam(tts_env, monkeypatch):
     monkeypatch.setattr(tts, "_segment_pcm", lambda s, lang: PCM)
     assert tts.warm(["a"], "hi", "questions:hi") is True
     assert tts.warm(["a"], "hi", "questions:hi") is False
+
+
+def test_voice_only_mode_sends_one_message_per_turn(client, twilio_env, monkeypatch):
+    monkeypatch.setattr(settings, "whatsapp_reply_mode", "voice-only")
+    res = client.post("/whatsapp/webhook", data={"From": "whatsapp:+919900000016", "Body": "hi"})
+    assert res.text.count("<Message>") == 1 and "<Media>" in res.text

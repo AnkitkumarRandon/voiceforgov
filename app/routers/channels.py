@@ -204,7 +204,7 @@ def warm_voice(lang: str) -> None:
 
 
 def voice_replies_on() -> bool:
-    return (settings.whatsapp_reply_mode in ("voice", "voice+text") and bool(settings.public_base_url)
+    return (settings.whatsapp_reply_mode in ("voice", "voice+text", "voice-only") and bool(settings.public_base_url)
             and tts.available())
 
 
@@ -222,7 +222,13 @@ def _voice_twiml(reply: dict, deadline: float) -> str | None:
     if not name:
         return None
     url = f"{settings.public_base_url}/media/tts/{name}.mp3"
-    text = render_text(reply) if settings.whatsapp_reply_mode == "voice+text" or reply.get("done") else _options_text(reply)
+    mode = settings.whatsapp_reply_mode
+    if mode == "voice+text" or reply.get("done"):
+        text = render_text(reply)  # final results: centre names and phone numbers must be readable
+    elif mode == "voice-only":
+        text = ""  # one message per turn: halves usage of the Twilio trial's daily WhatsApp limit
+    else:
+        text = _options_text(reply)
     out = f"<Message><Media>{escape(url)}</Media></Message>"
     if text:
         out += f"<Message>{escape(text)}</Message>"

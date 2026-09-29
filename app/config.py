@@ -46,7 +46,8 @@ class Settings:
         self.gemini_tts_models = _split(os.getenv("GEMINI_TTS_MODELS", "gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts"))
         self.gemini_tts_voice = os.getenv("GEMINI_TTS_VOICE", "Kore")
         self.tts_dir = os.getenv("TTS_DIR", str(Path(os.getenv("TMPDIR", "/tmp")) / "aajeevika_tts"))
-        # voice = voice note (+ option list / results as text), voice+text = voice note and full text, text = text only
+        # voice = voice note (+ option list / results as text), voice-only = just the voice note (text only for the
+        # final results), voice+text = voice note and full text, text = text only
         self.whatsapp_reply_mode = os.getenv("WHATSAPP_REPLY_MODE", "voice").lower()
         # Per-request TTS timeout (slow audio still finishes in the background and is cached), and how long
         # the WhatsApp webhook waits for the voice note before answering with text (Twilio allows ~15 s)

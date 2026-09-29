@@ -96,7 +96,7 @@ The admin API `GET /api/admin/llm-status` shows live key status (ready / cooling
 | `GEMINI_API_KEYS` | Optional: one or more Gemini keys, comma-separated (or `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, …). Keys rotate automatically when a limit is hit |
 | `GEMINI_MODELS` | Models tried in order (default `gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash`; quotas are per model, so the next model is used when every key is limited or overloaded on one) |
 | `SARVAM_API_KEY` | Optional: Indic speech-to-text and text-to-speech (otherwise Gemini is used) |
-| `WHATSAPP_REPLY_MODE` | `voice` (default: voice note + option numbers), `voice+text`, or `text` |
+| `WHATSAPP_REPLY_MODE` | `voice` (default: voice note + option numbers), `voice-only` (one message per turn), `voice+text`, or `text` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Optional: download WhatsApp media, send voice-note replies and follow-ups |
 | `PUBLIC_BASE_URL` | Absolute callback URLs for IVR |
 
