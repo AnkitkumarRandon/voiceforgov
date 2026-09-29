@@ -10,6 +10,7 @@ import logging
 import re
 import threading
 import time
+from contextlib import contextmanager
 
 import httpx
 
@@ -101,6 +102,27 @@ class GeminiUnavailable(Exception):
     pass
 
 
+_budget = threading.local()
+
+
+@contextmanager
+def deadline(until: float):
+    """Limit all Gemini calls in this thread to finish before time.monotonic() == until.
+    Phone channels must answer within Twilio's ~15 s, so a slow or overloaded Gemini gives way to
+    the rule-based understanding instead of making the whole reply time out."""
+    prev = getattr(_budget, "until", None)
+    _budget.until = until
+    try:
+        yield
+    finally:
+        _budget.until = prev
+
+
+def run_with_deadline(until: float, fn, *args):
+    with deadline(until):
+        return fn(*args)
+
+
 def _retry_seconds(resp: httpx.Response) -> float:
     try:
         err = resp.json().get("error", {})
@@ -128,10 +150,16 @@ def generate(body: dict, timeout: float = 20.0, models: list[str] | None = None)
     `models` overrides GEMINI_MODELS (e.g. the text-to-speech models)."""
     if not settings.llm_enabled:
         raise GeminiUnavailable("no Gemini keys configured")
+    until = getattr(_budget, "until", None)
     for model in models or settings.gemini_models:
         for key in pool.candidates(model):
+            wait = timeout
+            if until is not None:
+                wait = min(timeout, until - time.monotonic())
+                if wait < 1.0:
+                    raise GeminiUnavailable("time budget used up")
             try:
-                r = httpx.post(f"{API_ROOT}/models/{model}:generateContent", json=body, timeout=timeout,
+                r = httpx.post(f"{API_ROOT}/models/{model}:generateContent", json=body, timeout=wait,
                                headers={"x-goog-api-key": key, "Content-Type": "application/json"})
             except httpx.HTTPError as e:
                 log.warning("Gemini network error with key %s: %s", mask(key), e)
@@ -150,9 +178,10 @@ def generate(body: dict, timeout: float = 20.0, models: list[str] | None = None)
             if r.status_code in (401, 403) or (r.status_code == 400 and "API_KEY" in r.text):
                 pool.mark_error(key, disable=True)
                 continue
-            # 500/503 overloaded: try the next key (and then the next model)
-            log.warning("Gemini HTTP %s on %s with key %s", r.status_code, model, mask(key))
+            # 500/503: the model is overloaded for everyone, so another key rarely helps - try the next model
+            log.warning("Gemini HTTP %s on %s with key %s; trying next model", r.status_code, model, mask(key))
             pool.mark_error(key)
+            break
     raise GeminiUnavailable("no Gemini key/model succeeded")
 
 

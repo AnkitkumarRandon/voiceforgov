@@ -111,9 +111,28 @@ def test_limited_on_one_model_uses_next_model(gemini):
     assert [m for m, _ in calls] == ["m2"]  # m1 is cooling for all keys, skipped without a request
 
 
-def test_overloaded_503_moves_to_next_key(gemini):
+def test_overloaded_503_moves_on_without_pausing_key(gemini):
     pool, calls, install = gemini
     install(lambda url, key: httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
             if key == "key-AAAA-1111" else ok_response({"age": 33}))
     assert llm.extract("33", "age", "en") == {"age": 33}
     assert pool.status()[0]["state"] == "ready"  # overload is transient, key not paused
+
+
+def test_503_skips_to_next_model_instead_of_every_key(gemini):
+    """An overloaded model is overloaded for all keys: don't burn time trying each one."""
+    pool, calls, install = gemini
+    install(lambda url, key: httpx.Response(503) if "/models/m1:" in url else ok_response({"age": 50}))
+    assert llm.extract("50", "age", "en") == {"age": 50}
+    assert [m for m, _ in calls] == ["m1", "m2"]
+
+
+def test_deadline_stops_gemini_and_rules_take_over(gemini):
+    import time
+
+    pool, calls, install = gemini
+    install(lambda url, key: ok_response({"age": 60}))
+    with llm.deadline(time.monotonic() + 0.5):  # less than the 1 s minimum per call
+        assert llm.extract("60", "age", "en") == {}
+    assert calls == []
+    assert llm.run_with_deadline(time.monotonic() + 30, llm.extract, "60", "age", "en") == {"age": 60}

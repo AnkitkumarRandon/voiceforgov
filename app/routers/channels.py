@@ -17,12 +17,15 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from .. import db, followups, interview, speech, tts
+from .. import db, followups, interview, llm, speech, tts
 from ..config import settings
 from ..i18n import LANGS, UI, t
 
 router = APIRouter(tags=["channels"])
 log = logging.getLogger("aajeevika.channels")
+# Twilio waits ~15 s for a webhook answer. Gemini (understanding, speech-to-text) must be done by
+# THINK_BUDGET seconds after the request arrived; the rest is left for the voice note.
+THINK_BUDGET = 7.0
 _voice_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="voice")
 
 MAX_DTMF_OPTIONS = 9
@@ -126,9 +129,9 @@ async def ivr_gather(request: Request, form: dict = Depends(_form_checked)):
         elif q_slot == "_lang":
             reply = interview._reply(session, [], {"slot": "_lang", "type": "choice", "options": [], "text": ""})
         else:
-            reply = await run_in_threadpool(interview.handle, session["id"], "")
+            reply = await run_in_threadpool(llm.run_with_deadline, time.monotonic() + 10, interview.handle, session["id"], "")
         return _ivr_render(reply)
-    reply = await run_in_threadpool(interview.handle, session["id"], text)
+    reply = await run_in_threadpool(llm.run_with_deadline, time.monotonic() + 10, interview.handle, session["id"], text)
     return _ivr_render(reply)
 
 
@@ -226,12 +229,13 @@ async def whatsapp_webhook(request: Request, form: dict = Depends(_form_checked)
         session = db.find_active_session("whatsapp", sender)
         media = await run_in_threadpool(speech.fetch_media, form.get("MediaUrl0"))
         if media:
-            transcript = await run_in_threadpool(speech.transcribe, media[0], media[1], session and session.get("lang"))
+            transcript = await run_in_threadpool(llm.run_with_deadline, started + THINK_BUDGET, speech.transcribe,
+                                                 media[0], media[1], session and session.get("lang"))
             text = transcript or text
         if not text:
             msg = "Sorry, I could not understand the voice note. Please type your answer or send the option number."
             return _twiml(f"<Message>{escape(msg)}</Message>")
-    reply = await run_in_threadpool(_converse, "whatsapp", sender, text)
+    reply = await run_in_threadpool(llm.run_with_deadline, started + THINK_BUDGET, _converse, "whatsapp", sender, text)
     if voice_replies_on() and raw_from.startswith("whatsapp:"):
         voice = await run_in_threadpool(_voice_twiml, reply, started + min(settings.voice_wait, 12.0))
         if voice:
