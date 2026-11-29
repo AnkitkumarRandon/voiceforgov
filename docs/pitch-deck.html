@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aajeevika Saathi - Pitch Deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans", "Segoe UI", Roboto, Arial, sans-serif; color: #1f2933; }
+  .slide { width: 1280px; height: 720px; padding: 56px 72px; page-break-after: always; position: relative; overflow: hidden;
+           background: #ffffff; border-top: 10px solid #1f5f99; }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #1f5f99; font-weight: 700; margin: 0 0 10px; }
+  h1 { font-size: 52px; line-height: 1.1; margin: 0 0 18px; }
+  h2 { font-size: 36px; line-height: 1.2; margin: 0 0 22px; }
+  h3 { font-size: 21px; margin: 0 0 8px; color: #1f5f99; }
+  p, li { font-size: 20px; line-height: 1.5; margin: 0 0 10px; }
+  ul { margin: 0; padding-left: 24px; }
+  .lead { font-size: 24px; color: #3e4c59; max-width: 1000px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+  .box { border: 1px solid #e1e5ea; border-radius: 12px; padding: 18px 20px; background: #f7f9fb; }
+  .box p, .box li { font-size: 18px; }
+  .stat { font-size: 40px; font-weight: 800; color: #1f5f99; line-height: 1.1; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid #e1e5ea; font-size: 16px; line-height: 1.4; }
+  th { color: #66727f; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 26px; font-size: 13px; color: #66727f; display: flex; justify-content: space-between; }
+  .flow { display: flex; gap: 12px; align-items: stretch; margin: 10px 0 22px; }
+  .flow div { flex: 1; border: 1px solid #c9d0d8; border-radius: 10px; padding: 12px; font-size: 16px; line-height: 1.4; background: #fff; }
+  .flow b { display: block; color: #1f5f99; margin-bottom: 4px; }
+  .hi { font-family: "Noto Sans Devanagari", "Noto Sans", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <p class="kicker">Team Blessed · Voice-first product for India</p>
+  <h1>Aajeevika Saathi <span class="hi">(आजीविका साथी)</span></h1>
+  <p class="lead">A voice assistant that talks to people from Scheduled Caste communities in their own language,
+    understands their life and work, and recommends the right government-certified (NSQF) training, the nearest real
+    training centre, matching jobs and government schemes. It then follows up until they are trained and earning.</p>
+  <div class="cols3" style="margin-top:34px">
+    <div class="box"><p class="stat">Speak, don't type</p><p>A 3-minute conversation replaces a long form. Works for people who cannot read or type.</p></div>
+    <div class="box"><p class="stat">6 languages</p><p>Hindi, English, Marathi, Bengali, Tamil, Telugu, including Hinglish and dialect words.</p></div>
+    <div class="box"><p class="stat">Runs today</p><p>Working web prototype with one-command Docker start; no API key needed to try it.</p></div>
+  </div>
+  <div class="foot"><span>Aajeevika Saathi · Pitch deck</span><span>github.com/AnkitkumarRandon/voiceforgov</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="kicker">1 · The problem</p>
+  <h2>The money for skilling exists. The people it is meant for cannot reach it.</h2>
+  <div class="cols">
+    <div>
+      <h3>Who has the problem</h3>
+      <ul>
+        <li>People from Scheduled Caste communities in villages covered by PM-AJAY (Pradhan Mantri Anusuchit Jaati Abhyuday Yojana). Its Grant-in-Aid component pays for skill training and income-generating assets.</li>
+        <li>Many are daily-wage or farm workers with little schooling. Online forms in English or formal Hindi do not work for them.</li>
+        <li>District officials who must match each person to a course, a centre and a job, usually on paper.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What goes wrong today</h3>
+      <ul>
+        <li>No clear picture of a person's skills, family trade, assets or constraints before choosing a course.</li>
+        <li>Courses are picked by what is available, not by local demand, so people drop out or are not placed.</li>
+        <li>Nobody follows up after training. Under PMKVY 2.0 and 3.0, about 52% of certified candidates nationally were reported placed (2017-22, data.gov.in).</li>
+        <li>Coordination between departments, training partners and employers is manual.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Source for placement rate: State/UT-wise PMKVY placement data, Ministry of Skill Development, data.gov.in</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="kicker">1 · Why voice</p>
+  <h2>Speaking is the only interface that works for everyone in the village</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Low reading and typing ability is common among the people PM-AJAY serves. Everyone can talk.</li>
+        <li>People describe their life naturally: "I am 24, I studied till 10th, my father is a mochi, I want to work near home." Saathi pulls every fact out of one sentence and skips questions already answered.</li>
+        <li>Replies are read aloud in the person's language, so no reading is needed at any step.</li>
+        <li>Voice also works where a screen does not: on WhatsApp voice notes and on a phone call (IVR) from a basic phone.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>How a conversation feels</h3>
+      <p class="hi">Saathi: "आपके घर में पहले से कौन-सा काम होता है?"</p>
+      <p class="hi">User: "पापा खेती करते हैं, और मुझे सिलाई अच्छी लगती है।"</p>
+      <p>Saathi fills two answers at once (family occupation = farming, interest = tailoring), thanks the person, and moves on.</p>
+      <p>At the end: 3 ranked courses with reasons in their language, the nearest real centres with phone numbers, local jobs and schemes they qualify for.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Aajeevika Saathi</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="kicker">1 · The solution</p>
+  <h2>From one voice conversation to a placed, earning person</h2>
+  <div class="flow">
+    <div><b>1. Talk</b>Voice interview in 6 languages: age, education, family trade, current work, interests, mobility, health limits, wage or self-employment, assets, budget.</div>
+    <div><b>2. Understand</b>Multilingual rules (numbers in any script, dialect words, Hinglish). Optional AI understands free speech and replies warmly.</div>
+    <div><b>3. Recommend</b>Explainable scoring over 50 NSQF qualifications in 24 sectors: interest, family fit, local demand, assets, state placement record.</div>
+    <div><b>4. Connect</b>4,132 real training centres from Skill India Digital Hub, local job openings, and 10 schemes (PM-DAKSH, PMKVY, MUDRA, PM Vishwakarma and more).</div>
+    <div><b>5. Follow up</b>Check-ins at day 0, 7, 30 and 90 on WhatsApp or SMS. Replies update enrolment, dropout and placement status.</div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>For officials (admin dashboard)</h3>
+      <ul>
+        <li>Pipeline from interview to placement, dropout rate, income after placement.</li>
+        <li>Perspective plan: which courses and batches each district needs.</li>
+        <li>Registry of training partners, employers, financial consultants and field coordinators. CSV export.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Every recommendation is explained</h3>
+      <ul>
+        <li>"You already have a sewing machine - a good start." "High demand in Lucknow."</li>
+        <li>Shows skill gaps, recognition of prior learning (RPL) eligibility and bridge courses.</li>
+        <li>Respects hard limits: age rules and physical constraints are never ignored.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Aajeevika Saathi</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="kicker">Prototype status</p>
+  <h2>What works today (open source, runs with one command)</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Web app with voice input and read-aloud in 6 languages (browser speech, Chrome/Edge). Also tap or type.</li>
+        <li>Full interview engine, recommender, centre and scheme matching, local job board, follow-up scheduler.</li>
+        <li>Admin dashboard with pipeline, follow-ups, jobs, perspective plan and partners.</li>
+        <li>Real data: 4,132 training centres (all 3,532 in Uttar Pradesh plus Bihar, Rajasthan, Tamil Nadu, West Bengal) and PMKVY placement data by state.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li>Tested extensions: WhatsApp bot that answers with voice notes in the user's language, and a phone (IVR) interview for basic phones.</li>
+        <li>About 4,900 lines of our own code (Python FastAPI backend, plain JavaScript frontend) and 86 automated tests.</li>
+        <li><b>docker compose up --build</b> then open localhost:8000. No .env or API key needed; the screen says which optional keys are not set.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Code: github.com/AnkitkumarRandon/voiceforgov</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="kicker">2 · Who it is for</p>
+  <h2>Users and how many there could be</h2>
+  <div class="cols3">
+    <div class="box">
+      <p class="stat">20.1 crore</p>
+      <p>Scheduled Caste population of India (Census 2011, 16.6% of the population). The working-age youth and adults among them who need skills or better work are the end users.</p>
+    </div>
+    <div class="box">
+      <p class="stat">Districts &amp; states</p>
+      <p>Buyers: state SC development corporations and district social welfare offices that run PM-AJAY Grant-in-Aid projects and must show placement results.</p>
+    </div>
+    <div class="box">
+      <p class="stat">Partners</p>
+      <p>Training partners who need the right candidates, and employers who need trained local workers. Both get matched leads.</p>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">Beyond PM-AJAY</h3>
+  <p>The same engine serves any low-literacy job seeker: other welfare schemes (DDU-GKY, NAMASTE, PM Vishwakarma), state skill missions and Common Service Centres. Only the question set and the scheme list change.</p>
+  <div class="foot"><span>Population figure: Census of India 2011</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="kicker">3 · What it depends on</p>
+  <h2>Every outside service is optional and has a fallback</h2>
+  <table>
+    <tr><th style="width:20%">Service</th><th style="width:26%">What we use it for</th><th style="width:24%">Cost / availability risk</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Browser speech (Web Speech API)</td><td>Speech-to-text and read-aloud in the web app</td><td>Free. Best in Chrome/Edge; some browsers lack it</td><td>Users tap option buttons or type; server speech can take over</td></tr>
+    <tr><td>Google Gemini (optional)</td><td>Understands free, mixed-language speech; warm replies; counsellor summary</td><td>Free tier with daily limits; paid per token; can be overloaded</td><td>Rotates across several keys and models; hard time limit; built-in multilingual rules take over with no outage</td></tr>
+    <tr><td>Sarvam AI (optional)</td><td>Indian-language speech-to-text and natural voices for WhatsApp/IVR</td><td>Paid per use after free credits</td><td>Falls back to Gemini, then to browser speech or text. Bhashini / AI4Bharat models are drop-in replacements</td></tr>
+    <tr><td>Twilio (optional)</td><td>WhatsApp and phone-call (IVR) channels</td><td>Per-message and per-minute fees; trial limits</td><td>Generic gateway built in for Exotel, Gupshup or Meta's WhatsApp Cloud API; coordinators send follow-ups free from their own phone</td></tr>
+    <tr><td>Government data</td><td>Skill India Digital Hub centres; data.gov.in placement data</td><td>Public; sites can change</td><td>Data is imported and stored in the app, so it keeps working offline; re-import scripts included</td></tr>
+  </table>
+  <div class="foot"><span>Core interview, recommendations and dashboard need no paid service at all</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="kicker">3 · Risks we have planned for</p>
+  <h2>Built to keep working on bad days</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>AI outage or quota:</b> seen in testing (Gemini 503 errors). The app moves to the next model or to rules within a fixed time, so a phone reply never times out.</li>
+        <li><b>Slow networks:</b> the app shell is cached on the phone; no heavy downloads; works on low-end phones.</li>
+        <li><b>Cost growth:</b> speech is cached and reused (fixed questions are spoken once per language), so cost grows with new users, not with every repeat.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Data accuracy:</b> course codes and demand figures in the prototype are illustrative and must be checked against the National Qualifications Register and district data before rollout.</li>
+        <li><b>Privacy:</b> data is used only for scheme support; admin access is protected; production refuses to start with a weak admin password.</li>
+        <li><b>Vendor lock-in:</b> speech, AI and messaging providers are isolated in single modules and can be swapped.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Aajeevika Saathi</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="kicker">4 · Launch plan</p>
+  <h2>How we reach the first users and grow</h2>
+  <div class="cols">
+    <div>
+      <h3>Phase 1 · Pilot (first 3 months)</h3>
+      <ul>
+        <li>One district where our data is ready: Lucknow, Uttar Pradesh (3,532 real centres already loaded).</li>
+        <li>Partner with the district social welfare office and 2-3 training partners running PM-AJAY batches.</li>
+        <li>Reach people through field coordinators and Common Service Centre operators with a phone or kiosk; one WhatsApp number on posters in PM-AJAY villages.</li>
+        <li>Goal: 1,000 interviews, measured enrolment and 90-day placement.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Phase 2 · Scale</h3>
+      <ul>
+        <li>Use pilot results (placement versus the 52% national PMKVY rate) to approach state SC development corporations.</li>
+        <li>Add districts state by state; import each state's training centres from Skill India Digital Hub.</li>
+        <li>Add languages (Odia, Gujarati, Punjabi, Kannada) and Bhashini speech models.</li>
+        <li>Revenue: annual licence per district paid by the department, plus placement-linked fees from training partners.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Aajeevika Saathi</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="kicker">How we will know it works</p>
+  <h2>Measures of success</h2>
+  <div class="cols3">
+    <div class="box"><h3>Reach</h3><p>Interviews started and completed per village; share done by voice; languages used.</p></div>
+    <div class="box"><h3>Outcome</h3><p>Enrolment, dropout and placement at 90 days, compared with the 52% PMKVY baseline. Income after placement.</p></div>
+    <div class="box"><h3>Efficiency</h3><p>Time for an official to match a person to a course; batches planned from real demand instead of guesses.</p></div>
+  </div>
+  <h3 style="margin-top:34px">The ask</h3>
+  <p>Mentorship and a pilot introduction to a PM-AJAY implementing department, so we can test Saathi with real beneficiaries in one district.</p>
+  <p style="margin-top:20px"><b>Try it:</b> github.com/AnkitkumarRandon/voiceforgov · docker compose up --build · localhost:8000</p>
+  <div class="foot"><span>Team Blessed · Aajeevika Saathi</span><span>10</span></div>
+</section>
+
+</body>
+</html>
