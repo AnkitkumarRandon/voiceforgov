@@ -43,11 +43,11 @@ The admin dashboard is at **http://localhost:8000/admin** (password: `change-me`
 | Financial linkage | Scheme matching: PM-AJAY GIA, PM-DAKSH, PMKVY (incl. RPL), DDU-GKY, NSFDC, PMEGP, MUDRA, Stand-Up India, PM Vishwakarma (traditional artisans), NAMASTE (sanitation workers). |
 
 ## Design
-The "mitti" (earth) visual language: handmade-paper cream, terracotta, turmeric, indigo and leaf green, a serif Devanagari display face, and film grain. It is plain WebGL in `web/fx.js` (~12 KB, no libraries):
-* **Flowing gradient background:** domain-warped noise at low resolution (~20 fps). The technique is inspired by [ruucm/shadergradient](https://github.com/ruucm/shadergradient) (MIT).
-* **Saathi's voice orb:** a ray-marched liquid-metal sphere that is also the mic button. It breathes when idle, ripples while listening, pulses while speaking and swirls while thinking. Inspired by [paper-design/liquid-logo](https://github.com/paper-design/liquid-logo).
-* **Liquid glass:** the input bar, chips and buttons use backdrop blur plus SVG displacement refraction (Chromium), with frosted glass elsewhere. After [dashersw/liquid-glass-js](https://github.com/dashersw/liquid-glass-js) (MIT).
-* **Accessibility and low-end phones:** everything falls back to static CSS (including a CSS orb) with reduced motion, Data Saver, ≤2 GB RAM, no WebGL, or `?lite=1`. Rendering pauses when the tab is hidden.
+A plain, calm interface built for first-time smartphone users and bright outdoor light:
+* White cards on a light grey page, one blue accent, green for match scores and amber for warnings. Dark mode follows the phone setting.
+* System fonts only (Noto Sans for Indian scripts on Android), so nothing extra downloads on slow networks.
+* No animations, moving backgrounds or blur effects. The mic is a plain round button that turns red while listening.
+* Large tap targets, visible keyboard focus and high text contrast.
 
 ## Architecture
 

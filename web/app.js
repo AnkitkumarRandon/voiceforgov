@@ -199,7 +199,7 @@
     }
     (res.recommendations || []).forEach((r, i) => {
       const c = document.createElement("div");
-      c.className = "card rec tilt";
+      c.className = "card rec";
       const tags = [
         r.rpl_eligible ? `<span class="tag">${esc(tr("rpl"))}</span>` : "",
         r.needs_bridge ? `<span class="tag warn">${esc(tr("bridge"))}</span>` : "",
