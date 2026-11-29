@@ -9,7 +9,23 @@ NSQF courses, lists skill gaps, nearby training centres and relevant government 
 interest for follow-up. District officials get a dashboard to track the pipeline from interview to placement
 and to plan training batches.
 
-## What it does
+## Quick start (one command, no keys needed)
+
+```bash
+git clone https://github.com/AnkitkumarRandon/voiceforgov.git
+cd voiceforgov
+docker compose up --build
+```
+
+Open **http://localhost:8000** in Chrome or Edge, pick a language, tap the mic and speak.
+The admin dashboard is at **http://localhost:8000/admin** (password: `change-me`, or your `ADMIN_TOKEN`).
+
+* No `.env` file or API key is needed. Speech recognition and read-aloud run in the browser, and answers are
+  understood by built-in multilingual rules. The main screen notes which optional keys are not set.
+* Optional extras: copy `.env.example` to `.env` and add `GEMINI_API_KEYS` (free-form understanding,
+  personalised summaries) or `SARVAM_API_KEY` (Indian-language server speech, WhatsApp voice notes).
+* The mic needs `localhost` or HTTPS (a browser rule). On another device, use the live link or an HTTPS tunnel.
+
 
 | Need from the problem statement | How Saathi handles it |
 |---|---|

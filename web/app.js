@@ -323,7 +323,11 @@
       b.onclick = () => begin(l.code);
       grid.appendChild(b);
     });
-    // The orb stays visible without speech input; tapping it explains that typing / options work instead.
+    // Optional keys: say plainly what runs without them, so the app is usable with none set.
+    const notes = [];
+    if (!m.features.llm) notes.push("AI understanding: GEMINI_API_KEYS not set - using built-in multilingual rules.");
+    if (!m.features.server_stt) notes.push("Server speech: key not set - using your browser's voice (Chrome/Edge).");
+    $("keysNote").textContent = notes.join(" ");
   }).catch(() => { $("offline").classList.remove("hidden"); });
 
   $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("textInput").value); });

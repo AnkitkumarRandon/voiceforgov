@@ -1,0 +1,36 @@
+# Start the whole app with one command:   docker compose up --build
+# Then open http://localhost:8000  (admin: http://localhost:8000/admin, password = ADMIN_TOKEN, default "change-me")
+#
+# No keys or .env file are needed. Voice works in the browser (Chrome/Edge speech recognition + speech
+# synthesis) and the interview is understood by built-in multilingual rules. Optional keys from a .env
+# file (see .env.example) switch on extras: GEMINI_API_KEYS (free-form understanding, summaries) and
+# SARVAM_API_KEY (Indian-language server speech). Missing keys show as "key not set".
+services:
+  app:
+    build: .
+    image: aajeevika-saathi
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      DB_PATH: /data/aajeevika.db
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
+      TWILIO_VOICE_FROM: ${TWILIO_VOICE_FROM:-}
+    volumes:
+      - saathi-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  saathi-data:

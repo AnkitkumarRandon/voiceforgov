@@ -86,6 +86,7 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 20px 24px; }
   display: flex; flex-direction: column; justify-content: space-between; transition: background .25s, transform .25s; }
 .lang-grid button:hover, .lang-grid button:focus-visible { background: color-mix(in srgb, var(--turmeric) 16%, transparent); outline: none; }
 .lang-grid .glyph { font-family: var(--display-hi), var(--display); font-size: 2.6rem; line-height: 1; color: var(--terracotta); }
+.keys-note { font-size: .8rem; color: var(--muted); margin: 14px 0 0; }
 .lang-grid .lname { font-size: .95rem; color: var(--ink-2); }
 @media (min-width: 720px) {
   .hero { grid-template-columns: 1.1fr .9fr; align-items: center; column-gap: 28px; padding-top: 28px; }
