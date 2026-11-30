@@ -1,13 +1,10 @@
-# AAJEEVIKA SAATHI (आजीविका साथी)
+**Aajeevika Saathi** is a multilingual, voice-first AI assistant that helps people across India discover practical pathways to earning, based on their skills, interests, education and circumstances.
 
-**An AI voice assistant for livelihood mapping and NSQF-aligned skilling recommendations for Scheduled Caste
-communities under the Grant-in-Aid (GIA) component of PM-AJAY.** Built for Smart India Hackathon.
+Many people struggle to access livelihood opportunities because information is scattered, difficult to understand or available in languages and formats they are not comfortable using. Aajeevika Saathi makes this easier through a simple voice conversation, without requiring users to navigate complex forms or websites.
 
-Beneficiaries don't fill in a form. They have a short, friendly voice conversation in their own language.
-The assistant builds a livelihood profile from that conversation. It then recommends explained, region-aware
-NSQF courses, lists skill gaps, nearby training centres and relevant government schemes, and records
-interest for follow-up. District officials get a dashboard to track the pipeline from interview to placement
-and to plan training batches.
+The assistant builds a livelihood profile from the conversation and recommends relevant skill training, NSQF-aligned courses, employment, self-employment opportunities, nearby training centres and applicable government schemes. It explains why each option fits and guides users towards their next step.
+
+Aajeevika Saathi aims to make livelihood guidance more accessible, understandable and actionable through voice, local-language support and personalised recommendations.
 
 ## Quick start (one command, no keys needed)
 
